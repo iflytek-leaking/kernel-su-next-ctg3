@@ -143,6 +143,10 @@ EXPORT_SYMBOL(vfs_getattr);
  *
  * 0 will be returned on success, and a -ve error code if unsuccessful.
  */
+#ifdef CONFIG_KSU_MANUAL_HOOK
+extern int ksu_handle_init_rc_stat(struct file *file, struct kstat *stat);
+#endif
+
 int vfs_fstat(int fd, struct kstat *stat)
 {
 	struct fd f;
@@ -152,6 +156,10 @@ int vfs_fstat(int fd, struct kstat *stat)
 	if (!f.file)
 		return -EBADF;
 	error = vfs_getattr(&f.file->f_path, stat, STATX_BASIC_STATS, 0);
+#ifdef CONFIG_KSU_MANUAL_HOOK
+	if (!error)
+		error = ksu_handle_init_rc_stat(f.file, stat);
+#endif
 	fdput(f);
 	return error;
 }
@@ -209,9 +217,16 @@ out:
 	return error;
 }
 
+#ifdef CONFIG_KSU_MANUAL_HOOK
+extern int ksu_handle_stat(int *dfd, const char __user **filename, int *flags);
+#endif
+
 int vfs_fstatat(int dfd, const char __user *filename,
 			      struct kstat *stat, int flags)
 {
+#ifdef CONFIG_KSU_MANUAL_HOOK
+	ksu_handle_stat(&dfd, &filename, &flags);
+#endif
 	return vfs_statx(dfd, filename, flags | AT_NO_AUTOMOUNT,
 			 stat, STATX_BASIC_STATS);
 }

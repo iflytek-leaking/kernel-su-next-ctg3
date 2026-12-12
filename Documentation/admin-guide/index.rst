@@ -76,6 +76,8 @@ configure specific aspects of kernel behavior to your liking.
    clearing-warn-once
    cpu-load
    cputopology
+   ctg3-kernelsu
+   ctg30-kernelsu
    dell_rbu
    device-mapper/index
    edid

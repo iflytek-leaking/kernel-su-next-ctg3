@@ -2011,6 +2011,7 @@ static int filename_trans_read_helper(struct policydb *p, void *fp)
 		if (!datum)
 			goto out;
 
+		datum->next = NULL;
 		*dst = datum;
 
 		/* ebitmap_read() will at least init the bitmap */
@@ -2538,12 +2539,12 @@ int policydb_read(struct policydb *p, void *fp)
 
 		rc = symtab_init(&p->symtab[i], nel);
 		if (rc)
-			goto out;
+			goto bad;
 
 		if (i == SYM_ROLES) {
 			rc = roles_init(p);
 			if (rc)
-				goto out;
+				goto bad;
 		}
 
 		for (j = 0; j < nel; j++) {
@@ -3645,6 +3646,10 @@ int policydb_write(struct policydb *p, void *fp)
 		config |= REJECT_UNKNOWN;
 	if (p->allow_unknown)
 		config |= ALLOW_UNKNOWN;
+	if (p->android_netlink_route)
+		config |= POLICYDB_CONFIG_ANDROID_NETLINK_ROUTE;
+	if (p->android_netlink_getneigh)
+		config |= POLICYDB_CONFIG_ANDROID_NETLINK_GETNEIGH;
 
 	/* Write the magic number and string identifiers. */
 	buf[0] = cpu_to_le32(POLICYDB_MAGIC);

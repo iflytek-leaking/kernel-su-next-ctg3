@@ -22,6 +22,8 @@
 #ifndef _SS_POLICYDB_H_
 #define _SS_POLICYDB_H_
 
+#include <linux/overflow.h>
+
 #include "symtab.h"
 #include "avtab.h"
 #include "sidtab.h"
@@ -372,10 +374,17 @@ static inline int next_entry(void *buf, struct policy_file *fp, size_t bytes)
 
 static inline int put_entry(const void *buf, size_t bytes, int num, struct policy_file *fp)
 {
-	size_t len = bytes * num;
+	size_t len;
 
-	memcpy(fp->data, buf, len);
-	fp->data += len;
+	if (num < 0 || check_mul_overflow(bytes, (size_t)num, &len) ||
+	    len > fp->len)
+		return -EINVAL;
+
+	/* A NULL buffer measures the serialized policy without writing it. */
+	if (fp->data) {
+		memcpy(fp->data, buf, len);
+		fp->data += len;
+	}
 	fp->len -= len;
 
 	return 0;

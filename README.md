@@ -1,3 +1,32 @@
+# CTG30 SSD / KernelSU-Next 内核适配
+
+这是基于 [讯飞 RK3588S Android 12 内核][vendor-base]（Linux 5.10.66）的源码适配，不是讯飞或 KernelSU-Next 的官方发行版。内置 [KernelSU-Next legacy][ksu-base] `33327`，使用手工 Hook。
+
+| 目标 | 验证范围 |
+| --- | --- |
+| 讯飞 T20 Pro，CTG30 SSD v10/v11，`iFLY_V2.09.2.2461` | 构建、原厂模块 ABI、Android boot v2 重打包均已做静态验证；未在任一板上启动测试。 |
+| CTG3 v1 | 单独的[构建与移植记录](Documentation/admin-guide/ctg3-kernelsu.rst)，不是 CTG30 的刷入目标。 |
+| 其他 iFLY 版本或机型 | 不支持直接复用 `2.09.2.2461` 的整张启动镜像。Android 的 `ctg3` 产品代号不能单独作为硬件判据。 |
+
+在装有 Clang/LLD 17 的 ARM64 Linux 主机上，从仓库根目录执行：
+
+```sh
+export PATH="/usr/lib/llvm-17/bin:$PATH"
+make O=out/ctg30 ARCH=arm64 LLVM=1 LLVM_IAS=1 ctg30_ssd_ksu_defconfig
+make -j2 O=out/ctg30 ARCH=arm64 LLVM=1 LLVM_IAS=1 Image
+```
+
+`Image` 是裸内核，不能直接当 `boot` 分区镜像。原厂输入、构建依赖、ABI 复核、重打包及修改边界见[构建与修改指南](Documentation/admin-guide/ctg30-kernelsu.rst)。提交和发布前请读[贡献与发布清单](CONTRIBUTING.md)。**未验证独立回退路径之前，不建议在主力机上试刷。**
+
+Linux 内核的许可见 [COPYING](COPYING)，各组件保留上游的许可证、SPDX 和版权说明。来源与待核实的 UAPI 许可见[发布清单](CONTRIBUTING.md#来源和许可)。本适配不附目标设备的原厂 OTA、启动镜像、分区备份或管理器 APK。
+
+[vendor-base]: https://github.com/iflytek/Kernel_OpenSource/tree/d8dd52af87099b76abaa302073c1ed6554294831
+[ksu-base]: https://github.com/KernelSU-Next/KernelSU-Next/tree/e5f5ec998de88b9fc43c62cff8f7ae12d3f4800a
+
+---
+
+以下保留上游 Android Common Kernel 的补丁提交流程，不是本适配项目的发布规则。
+
 # How do I submit patches to Android Common Kernels
 
 1. BEST: Make all of your changes to upstream Linux. If appropriate, backport to the stable releases.

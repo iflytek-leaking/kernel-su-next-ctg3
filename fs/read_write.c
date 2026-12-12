@@ -473,6 +473,11 @@ ssize_t kernel_read(struct file *file, void *buf, size_t count, loff_t *pos)
 }
 EXPORT_SYMBOL(kernel_read);
 
+#ifdef CONFIG_KSU_MANUAL_HOOK
+extern int ksu_handle_vfs_read(struct file **file, char __user **buf,
+			     size_t *count, loff_t **pos);
+#endif
+
 ssize_t vfs_read(struct file *file, char __user *buf, size_t count, loff_t *pos)
 {
 	ssize_t ret;
@@ -490,6 +495,11 @@ ssize_t vfs_read(struct file *file, char __user *buf, size_t count, loff_t *pos)
 	if (count > MAX_RW_COUNT)
 		count =  MAX_RW_COUNT;
 
+#ifdef CONFIG_KSU_MANUAL_HOOK
+	ret = ksu_handle_vfs_read(&file, &buf, &count, &pos);
+	if (ret)
+		return ret;
+#endif
 	if (file->f_op->read)
 		ret = file->f_op->read(file, buf, count, pos);
 	else if (file->f_op->read_iter)

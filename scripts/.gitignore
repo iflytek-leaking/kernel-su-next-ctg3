@@ -10,3 +10,6 @@ extract-cert
 sign-file
 insert-sys-cert
 /module.lds
+
+# Python bytecode
+__pycache__/

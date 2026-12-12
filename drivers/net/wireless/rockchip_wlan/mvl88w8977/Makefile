@@ -121,10 +121,10 @@ MODEXT = ko
 ccflags-y += -I$(M)/mlan
 ccflags-y += -DLINUX
 
-ccflags-y += -Idrivers/net/wireless/rockchip_wlan/mvl88w8977/mlan/
-ccflags-y += -Idrivers/net/wireless/rockchip_wlan/mvl88w8977/mlinux
-ccflags-y += -Idrivers/net/wireless/rockchip_wlan/mvl88w8977/mlan/esa
-ccflags-y += -Idrivers/net/wireless/rockchip_wlan/mvl88w8977/mlan/esa/common
+ccflags-y += -I$(srctree)/drivers/net/wireless/rockchip_wlan/mvl88w8977/mlan/
+ccflags-y += -I$(srctree)/drivers/net/wireless/rockchip_wlan/mvl88w8977/mlinux
+ccflags-y += -I$(srctree)/drivers/net/wireless/rockchip_wlan/mvl88w8977/mlan/esa
+ccflags-y += -I$(srctree)/drivers/net/wireless/rockchip_wlan/mvl88w8977/mlan/esa/common
 
 ifeq ($(CONFIG_EMBEDDED_SUPP_AUTH), y)
 ccflags-y += -I$(M)/mlan/esa

@@ -1,5 +1,5 @@
-ccflags-y += -Idrivers/iio/proximity/st_vl53l0x
-ccflags-y += -Idrivers/iio/proximity/st_vl53l0x/inc
+ccflags-y += -I$(srctree)/drivers/iio/proximity/st_vl53l0x
+ccflags-y += -I$(srctree)/drivers/iio/proximity/st_vl53l0x/inc
 ccflags-$(IIO_ST_VL53L0X_CCI) += -DCAMERA_CCI
 ccflags-$(IIO_ST_LSM6DSX_TEST) += -DSTM_TEST
 
