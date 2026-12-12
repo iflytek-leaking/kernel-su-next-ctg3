@@ -1,0 +1,122 @@
+# SPDX-License-Identifier: GPL-2.0-only
+name: CTG30 kernel build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ctg30-kernel-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: CTG30 SSD (ARM64 / Clang 17)
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    env:
+      BUILD_DIR: out/ctg30-ci
+      ARTIFACT_DIR: out/ctg30-artifact
+      PYTHONDONTWRITEBYTECODE: '1'
+      KBUILD_BUILD_USER: github-actions
+      KBUILD_BUILD_HOST: ctg30-ci
+      KBUILD_BUILD_VERSION: '1'
+      LC_ALL: C
+    steps:
+      - name: Fetch the exact source commit
+        env:
+          GH_READ_TOKEN: ${{ github.token }}
+        run: |
+          # Match the repository's Git object format, including SHA-256.
+          # Use the runner's disposable read-only token, not a personal access token.
+          test "$GITHUB_SERVER_URL" = https://github.com
+          case "${#GITHUB_SHA}" in
+            40) format=sha1 ;;
+            64) format=sha256 ;;
+            *) echo 'Unexpected Git commit ID length' >&2; exit 1 ;;
+          esac
+          git init --object-format="$format" --initial-branch=ci
+          git_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git"
+          auth=$(printf 'x-access-token:%s' "$GH_READ_TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          unset GH_READ_TOKEN
+          GIT_TERMINAL_PROMPT=0 GIT_AUTH_HEADER="Authorization: Basic $auth" \
+            git -c credential.helper= -c http.followRedirects=false \
+              -c "http.${git_url}.extraHeader=" \
+              --config-env="http.${git_url}.extraHeader=GIT_AUTH_HEADER" \
+              fetch --no-tags --depth=1 "$git_url" "$GITHUB_SHA"
+          unset auth
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git log -1 --format=%cD > "$RUNNER_TEMP/ctg30-build-timestamp"
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential bc bison flex libssl-dev libelf-dev \
+            clang-17 lld-17 llvm-17 cpio xz-utils rsync
+          echo /usr/lib/llvm-17/bin >> "$GITHUB_PATH"
+
+      - name: Run host regression tests
+        run: |
+          unset CTG30_STOCK_BOOT
+          for test in ctg3_policy_test ctg3_manual_rc_test ctg3_profile_test ctg30_boot_image_test; do
+            python3 "tools/testing/selftests/kernelsu/${test}.py"
+          done
+
+      - name: Configure and build ARM64 Image
+        run: |
+          KBUILD_BUILD_TIMESTAMP=$(< "$RUNNER_TEMP/ctg30-build-timestamp")
+          export KBUILD_BUILD_TIMESTAMP
+          clang --version
+          ld.lld --version
+          kbuild=(make ARCH=arm64 LLVM=1 LLVM_IAS=1 "O=$BUILD_DIR" LOCALVERSION= 'LD=ld.lld --threads=2')
+          "${kbuild[@]}" ctg30_ssd_ksu_defconfig
+          for setting in CONFIG_CTG30=y CONFIG_KSU=y CONFIG_KSU_MANUAL_HOOK=y CONFIG_MODVERSIONS=y; do
+            grep -Fx "$setting" "$BUILD_DIR/.config"
+          done
+          "${kbuild[@]}" -j"$(nproc)" Image
+          test "$("${kbuild[@]}" -s kernelrelease)" = 5.10.66
+
+      - name: Verify Image and assemble artifact
+        run: |
+          image="$BUILD_DIR/arch/arm64/boot/Image"
+          test -s "$BUILD_DIR/vmlinux.symvers"
+          scripts/extract-ikconfig "$image" > "$BUILD_DIR/embedded.config"
+          cmp "$BUILD_DIR/.config" "$BUILD_DIR/embedded.config"
+          # Verify the ARM64 header and CTG30/KernelSU build options without a stock image.
+          PYTHONPATH=scripts python3 - "$image" <<'PY'
+          from pathlib import Path
+          import sys
+          from ctg30_boot_image import check_ksu, image_info
+
+          image = Path(sys.argv[1]).read_bytes()
+          print(image_info(image))
+          check_ksu(image)
+          PY
+          mkdir -p "$ARTIFACT_DIR"
+          cp "$image" "$ARTIFACT_DIR/Image"
+          cp "$BUILD_DIR/.config" "$ARTIFACT_DIR/kernel.config"
+          cp "$BUILD_DIR/vmlinux.symvers" "$ARTIFACT_DIR/vmlinux.symvers"
+          printf 'source_commit=%s\nkernel_release=5.10.66\n' "$GITHUB_SHA" > "$ARTIFACT_DIR/build-info.txt"
+          clang --version >> "$ARTIFACT_DIR/build-info.txt"
+          ld.lld --version >> "$ARTIFACT_DIR/build-info.txt"
+          (cd "$ARTIFACT_DIR" && sha256sum Image kernel.config vmlinux.symvers build-info.txt > SHA256SUMS.txt)
+
+      - name: Upload raw kernel (not a flashable boot image)
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: ctg30-ssd-raw-kernel-${{ github.run_id }}-${{ github.run_attempt }}
+          path: out/ctg30-artifact/
+          if-no-files-found: error
+          retention-days: 7

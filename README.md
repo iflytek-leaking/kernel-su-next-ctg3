@@ -18,6 +18,10 @@ make -j2 O=out/ctg30 ARCH=arm64 LLVM=1 LLVM_IAS=1 Image
 
 `Image` 是裸内核，不能直接当 `boot` 分区镜像。原厂输入、构建依赖、ABI 复核、重打包及修改边界见[构建与修改指南](Documentation/admin-guide/ctg30-kernelsu.rst)。提交和发布前请读[贡献与发布清单](CONTRIBUTING.md)。**未验证独立回退路径之前，不建议在主力机上试刷。**
 
+## GitHub Actions
+
+[CTG30 kernel build](.github/workflows/ctg30-kernel.yml) 在推送或提 PR 到 `main` 时运行，也可以在 Actions 页面手动触发。它在 Ubuntu ARM64 上运行主机测试并用 Clang/LLD 17 构建，在运行页的 **Artifacts** 提供裸 `Image`、构建配置、`vmlinux.symvers`、构建信息和 SHA-256 校验文件，保留 7 天。CI 不使用原厂固件，不验证原厂模块 ABI 或真机启动，也不生成刷机包。
+
 Linux 内核的许可见 [COPYING](COPYING)，各组件保留上游的许可证、SPDX 和版权说明。来源与待核实的 UAPI 许可见[发布清单](CONTRIBUTING.md#来源和许可)。本适配不附目标设备的原厂 OTA、启动镜像、分区备份或管理器 APK。
 
 [vendor-base]: https://github.com/iflytek/Kernel_OpenSource/tree/d8dd52af87099b76abaa302073c1ed6554294831
