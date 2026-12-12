@@ -1,0 +1,12 @@
+
+config SENSORS_STK3A5X
+	tristate "STK3A5X for MediaTek package"
+	select IIO_BUFFER
+	select IIO_TRIGGERED_BUFFER
+    select IIO_HRTIMER_TRIGGER
+	select IIO_INTERRUPT_TRIGGER
+	help
+	It support different type sensor
+	in this platform. If this option
+	is set, it will support ambient
+	and light sensor STK3A5X.

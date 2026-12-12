@@ -1,0 +1,16 @@
+#
+# Magnetic ak09973 driver
+#
+
+config MAG_AK09973
+	tristate "AK09973 support"
+	help
+	  This is the main file for Magnetic ak09973 driver.
+
+	  Say Y here if you have a Magnetic ak09973 connected
+	  to your system.
+
+	  If unsure, say N.
+
+	  To compile this driver as a module, choose M here: the
+	  module will be called ak09973.

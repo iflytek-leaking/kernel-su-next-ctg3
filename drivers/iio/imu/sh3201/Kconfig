@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: GPL-2.0
+
+config IIO_SENODIA_SH3201
+	tristate "SENODIA_SH3201 driver for SENODIA 6-axis IMU MEMS sensors"
+	depends on I2C
+	select IIO_BUFFER
+	select IIO_KFIFO_BUF
+	select IIO_SENODIA_SH3201_I2C if (I2C)
+	help
+	  Say yes here to build support for SENODIA SH3201 imu sensor.
+
+	  To compile this driver as a module, choose M here: the module
+	  will be called st_lsm6dsx.
+
+config IIO_SENODIA_SH3201_I2C
+	tristate
+	depends on IIO_SENODIA_SH3201
+	select REGMAP_I2C
+

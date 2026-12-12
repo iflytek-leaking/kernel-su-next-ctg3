@@ -1,0 +1,276 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR MIT)
+/*
+ * Copyright (c) 2021 Rockchip Electronics Co., Ltd.
+ * Copyright (C) 2022-2025 Anhui Yunshu Zhihui Technology Co., Ltd.
+ *
+ */
+
+/dts-v1/;
+
+#ifndef CONFIG_LCM_NT36532E_SU30PRO
+#define CONFIG_LCM_NT36532E_SU30PRO
+#endif
+
+#include "rk3588s-tablet-su30pro-v12.dtsi"
+#include "rk3588s-su30pro-camera.dtsi"
+
+/ {
+	model = "Rockchip RK3588S TABLET SU30PRO SSD V12 Board";
+	compatible = "rockchip,rk3588s-tablet-su30pro-ssd-v12", "rockchip,rk3588";
+
+	vcc2v5_pcie20: vcc2v5-pcie20 {
+		compatible = "regulator-fixed";
+		regulator-name = "vcc2v5_pcie20";
+		regulator-min-microvolt = <2500000>;
+		regulator-max-microvolt = <2500000>;
+		regulator-boot-on;
+		enable-active-high;
+		gpio = <&gpio3 RK_PC3 GPIO_ACTIVE_HIGH>;
+		startup-delay-us = <5000>;
+		vin-supply = <&vcc5v0_sys>;
+	};
+
+	tiot {
+		compatible = "tiot";
+		bs21 {
+			compatible = "tiot,bsxx";
+			tiot,misc-dev-name = "bs21";
+			tiot,om-misc-dev-name = "bs21-om";
+			tiot,at-misc-dev-name = "bs21-at";
+			tiot,tty-dev-name = "ttyS8";
+			tiot,power-on-gpio = <&gpio3 RK_PC1 GPIO_ACTIVE_LOW>;
+			tiot,wake-out-gpio = <&aw95016 9 GPIO_ACTIVE_HIGH>;
+			tiot,wake-in-gpio = <&gpio0 RK_PD6 GPIO_ACTIVE_HIGH>;
+			tiot,cfg-path = "/vendor/firmware/bs21_fw.img";
+			tiot,at-cfg-path = "/vendor/firmware/bs21_at_fw.img";
+		};
+	};
+
+	typec_thermistor: typec-thermal {
+		compatible = "generic-adc-thermal";
+		#thermal-sensor-cells = <0>;
+		io-channels = <&saradc 4>;
+		io-channel-names = "sensor-channel";
+		temperature-lookup-table = <
+			(-30000) 1780
+			(-20000) 1764
+			(-10000) 1736
+			0        1694
+			10000    1649
+			20000    1539
+			30000    1421
+			40000    1277
+			50000    1116
+			60000    947
+			70000    784
+			80000    636
+			90000    508
+			100000   402
+			110000   317
+			125000   222
+			>;
+	};
+};
+
+&chosen {
+	bootargs = "earlycon=uart8250,mmio32,0xfeb50000 console=ttyFIQ0 irqchip.gicv3_pseudo_nmi=0 bootdeay=10 no_console_suspend mtdparts=sfc_nor:0x00180000@0x00000000(reserved),0x00040000@0x00180000(vnvm),0x00600000@0x00200000(uboot)";
+};
+
+&thermal_zones {
+	typec_thmzone: typec-thmzone {
+		polling-delay-passive = <0>;
+		polling-delay = <0>;
+		thermal-sensors = <&typec_thermistor>;
+	};
+};
+
+&combphy2_psu {
+	status = "okay";
+};
+
+&dmc {
+	/delete-property/ wait-mode;
+};
+
+&spi0 {
+	status = "okay";
+	pinctrl-names = "default";
+	pinctrl-0 = <&spi0m2_cs0 &spi0m2_pins>;
+	//num-cs = <1>;
+	novatek@0 {
+		compatible = "novatek,NVT-ts-spi";
+		reg = <0>;
+		status = "ok";
+		pinctrl-names = "default";
+		pinctrl-0 = <&novatek_tp_irq>;
+		spi-max-frequency = <9600000>;
+		novatek,irq-gpio = <&gpio0 RK_PD3 GPIO_ACTIVE_HIGH>;
+		novatek,pen-support;
+	};
+};
+
+&i2c4 {
+	status = "okay";
+	pinctrl-names = "default";
+	pinctrl-0 = <&i2c4m3_xfer>;
+	clock-frequency = <400000>;
+
+	qmi8658: qmi8658@6a {
+		compatible = "qst,qmi8658";
+		status = "okay";
+		reg = <0x6a>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&lsm6dsr_irq>;
+		interrupt-parent = <&gpio3>;
+		interrupts = <RK_PA3 IRQ_TYPE_LEVEL_HIGH>;
+		qst,fifo-enabled;
+	};
+
+	sh3201: sh3201@37 {
+		compatible = "senodia,sh3201";
+		status = "okay";
+		reg = <0x37>;
+		pinctrl-names = "default", "sleep";
+		pinctrl-0 = <&sh3201_irq_default>;
+		pinctrl-1 = <&sh3201_irq_sleep>;
+		interrupt-parent = <&gpio3>;
+		interrupts = <RK_PB7 IRQ_TYPE_LEVEL_HIGH>;
+		position = <1>;/* x = y, y = -x, z = z */
+	};
+
+	lsm6dsr: lsm6dsr@6b {
+		compatible = "st,lsm6dsr";
+		status = "okay";
+		reg = <0x6b>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&lsm6dsr_irq>;
+		interrupt-parent = <&gpio3>;
+		interrupts = <RK_PB7 IRQ_TYPE_LEVEL_HIGH>;
+		position = <1>;/* x = y, y = -x, z = z */
+	};
+
+	lsm6dsow: lsm6dsow@6b {
+		compatible = "ifk,hwcimu";
+		status = "okay";
+		reg = <0x6b>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&lsm6dsr_irq>;
+		interrupt-parent = <&gpio3>;
+		interrupts = <RK_PB7 IRQ_TYPE_LEVEL_HIGH>;
+		position = <1>;/* x = y, y = -x, z = z */
+	};
+
+	vl53l0x: vl53l0x@29 {
+		compatible = "st,stmvl53l0";
+		reg = <0x29>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&vl53l0x_irq>;
+		interrupt-parent = <&gpio3>;
+		interrupts = <RK_PA4 IRQ_TYPE_LEVEL_HIGH>;
+		xshut-gpios = <&gpio3 RK_PA5 GPIO_ACTIVE_HIGH>;
+		status = "okay";
+	};
+
+	ucs12cm0: ucs12cm0@38 {
+		compatible = "ultracapteur,ucs12cm0";
+		status = "okay";
+		reg = <0x38>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&ucs12cm0_irq>;
+		interrupt-parent = <&gpio4>;
+		interrupts = <RK_PA5 IRQ_TYPE_EDGE_FALLING>;
+	};
+
+	/* add by wbw begin */
+	mag_ak09973: ak09973@10 {
+		status = "okay";
+		compatible = "stk,ak09973";
+		reg = <0x10>;
+	};
+	/* add by wbw end */
+
+	/* camera led flash */
+	aw36518: aw36518@63 {
+		#address-cells = <1>;
+		#size-cells = <0>;
+		compatible = "awinic,aw36518";
+		status = "okay";
+		reg = <0x63>;
+		rockchip,camera-module-index = <0>;
+		rockchip,camera-module-facing = "back";
+		torch-gpio = <&aw95016 15 GPIO_ACTIVE_HIGH>;
+		tx-gpio = <&aw95016 14 GPIO_ACTIVE_HIGH>;
+		aw36518_led0: led@0 {
+			reg = <0x0>;
+			led-max-microamp = <386000>;
+			flash-max-microamp = <1500000>;
+			flash-max-timeout-us = <1600000>;
+		};
+
+		aw36518_led1: led@1 {
+			reg = <0x1>;
+			led-max-microamp = <386000>;
+			flash-max-microamp = <1500000>;
+			flash-max-timeout-us = <1600000>;
+		};
+	};
+
+	vi5300@6c {
+		compatible = "evisionics,vi5300";
+		reg = <0x6c>;
+		interrupt-parent = <&gpio3>;
+		vi5300,irq-gpio = <&gpio3 RK_PC0 GPIO_ACTIVE_LOW>;
+		vi5300,xshut-gpio = <&gpio4 RK_PA6 GPIO_ACTIVE_HIGH>;
+		vi5300,program-version = "Program_Version_3.2";
+		vi5300,integral-counts = <131072>;
+		vi5300,frame-counts = /bits/ 8 <30>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&vi5300_irq>, <&vi5300_xshut>;
+	};
+};
+
+&pcie2x1l1 {
+	reset-gpios = <&gpio1 RK_PA7 GPIO_ACTIVE_HIGH>;
+	vpcie3v3-supply = <&vcc2v5_pcie20>;
+	rockchip,suspend-add-ms = <200>;
+	status = "okay";
+};
+
+&pinctrl {
+	pcie-ssd {
+		pcie20x1_1_clkreqn_m1: pcie20x1-1-clkreqn-m1 {
+			rockchip,pins = <1 RK_PA0 4 &pcfg_pull_up>;
+		};
+	};
+
+	spi0 {
+		/omit-if-no-ref/
+		spi0m2_cs0: spi0m2-cs0 {
+			rockchip,pins =
+				/* spi0_cs0_m2 */
+				<1 RK_PB4 8 &pcfg_pull_down>;
+		};
+	};
+
+	novatek-tp {
+		novatek_tp_irq: novatek-tp-irq {
+			rockchip,pins = <0 RK_PD3 RK_FUNC_GPIO &pcfg_pull_down>;
+		};
+	};
+};
+
+&sdhci {
+	status = "okay";
+};
+
+&sfc {
+        status = "okay";
+
+        flash@0 {
+                compatible = "jedec,spi-nor";
+                reg = <0>;
+                spi-max-frequency = <80000000>;
+                spi-rx-bus-width = <4>;
+                spi-tx-bus-width = <1>;
+        };
+};

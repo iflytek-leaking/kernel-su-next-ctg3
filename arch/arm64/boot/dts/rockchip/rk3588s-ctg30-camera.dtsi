@@ -1,0 +1,689 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR MIT)
+/*
+ * Copyright (c) 2021 Rockchip Electronics Co., Ltd.
+ *
+ */
+
+&wl2868c {
+	ldo1-supply = <&vcc_1v8_s3>;
+	ldo2-supply = <&vcc_1v8_s3>;
+	ldo3-supply = <&vcc_3v3_s3>;
+	ldo4-supply = <&vcc_3v3_s3>;
+	ldo5-supply = <&vcc_3v3_s3>;
+	ldo6-supply = <&vcc_3v3_s3>;
+	ldo7-supply = <&vcc_3v3_s3>;
+};
+
+&dvdd1v2_8m {
+	regulator-boot-on;
+	regulator-min-microvolt = <1256000>;
+	regulator-max-microvolt = <1256000>;
+
+	regulator-state-mem {
+		regulator-off-in-suspend;
+	};
+};
+
+&dvdd1v05_48m {
+	regulator-boot-on;
+	regulator-state-mem {
+		regulator-off-in-suspend;
+	};
+};
+
+&avdd2v8_2m {
+	regulator-boot-on;
+	regulator-state-mem {
+		regulator-off-in-suspend;
+	};
+};
+
+&avdd2v8_8m {
+	regulator-boot-on;
+	regulator-state-mem {
+		regulator-off-in-suspend;
+	};
+};
+
+&avdd2v8_48m {
+	regulator-boot-on;
+	regulator-state-mem {
+		regulator-off-in-suspend;
+	};
+};
+
+&camio1v8 {
+	regulator-boot-on;
+	regulator-state-mem {
+		regulator-off-in-suspend;
+	};
+};
+
+&afvdd2v8_48m {
+	regulator-boot-on;
+	regulator-state-mem {
+		regulator-off-in-suspend;
+	};
+};
+
+&csi2_dcphy0 {
+	status = "okay";
+
+	ports {
+		#address-cells = <1>;
+		#size-cells = <0>;
+		port@0 {
+			reg = <0>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+
+			mipi_ov02b10_in_dcphy0: endpoint@0 {
+				reg = <0>;
+				remote-endpoint = <&ov02b10_out>;
+				data-lanes = <1>;
+			};
+		};
+		port@1 {
+			reg = <1>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+
+			csidcphy0_out: endpoint@0 {
+				reg = <0>;
+				remote-endpoint = <&mipi0_csi2_input>;
+			};
+		};
+	};
+};
+
+&mipi_dcphy0 {
+	status = "okay";
+};
+
+&csi2_dcphy1 {
+	status = "okay";
+
+	ports {
+		#address-cells = <1>;
+		#size-cells = <0>;
+		port@0 {
+			reg = <0>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+
+			mipi_gc8034_in_dcphy1: endpoint@0 {
+				reg = <0>;
+				remote-endpoint = <&gc8034_out>;
+				data-lanes = <1 2>;
+			};
+		};
+		port@1 {
+			reg = <1>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+
+			csidcphy1_out: endpoint@0 {
+				reg = <0>;
+				remote-endpoint = <&mipi1_csi2_input>;
+			};
+		};
+	};
+};
+
+&mipi_dcphy1 {
+	status = "okay";
+};
+
+&csi2_dphy0_hw {
+	status = "okay";
+};
+
+&csi2_dphy0 {
+	status = "okay";
+
+	ports {
+		#address-cells = <1>;
+		#size-cells = <0>;
+		port@0 {
+			reg = <0>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			mipi_dphy0_in_s5kjn1: endpoint@0 {
+				reg = <0>;
+				remote-endpoint = <&s5kjn1_out_dphy0>;
+				data-lanes = <1 2 3 4>;
+			};
+		};
+		port@1 {
+			reg = <1>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+
+			csidphy0_out: endpoint@0 {
+				reg = <0>;
+				remote-endpoint = <&mipi2_csi2_input>;
+			};
+		};
+	};
+};
+
+&i2c5 {
+	status = "okay";
+	pinctrl-names = "default";
+	pinctrl-0 = <&i2c5m3_xfer>;
+	clock-frequency=<400000>;
+
+	cn3927v: cn3927v@c {
+		compatible = "chipnext,cn3927v";
+		status = "okay";
+		reg = <0x0c>;
+		avdd-supply = <&afvdd2v8_48m>;
+		rockchip,vcm-max-current = <1023>; // max 1023dac output current
+		rockchip,vcm-start-current = <236>; // starting current
+		rockchip,vcm-rated-current = <370>; // rate current
+		/* normal mode parameters */
+		/* S[3:2]: Codes per step, S[1:0]: Step period */
+		rockchip,vcm-step-mode = <0x8>;
+		/* Enhanced Dual Level Control Mode: 0/1 */
+		rockchip,vcm-edlc-enable = <0>;
+		/* Dual level control: 0/1 */
+		rockchip,vcm-dlc-enable = <0>;
+		/* MCLK[1:0]: 0b00~0b11 */
+		rockchip,vcm-mclk = <1>;
+		/* T_SRC[4:0] */
+		rockchip,vcm-t-src = <0>;
+		/* advanced mode parameters */
+		rockchip,vcm-adcanced-mode = <1>;
+		/* SAC_MODE[3:0]:0000~1110 */
+		rockchip,vcm-sac-mode = <0x03>;
+		/* SACT[6:0]: SAC time selection */
+		rockchip,vcm-sac-time = <0x50>;
+		/* PRESC[1:0]: Prescaler (SAC Period Divider) */
+		rockchip,vcm-prescl = <0x01>;
+		/* NRC(Noise Reduction Control) EN: 0:Direct mode 1:NRC mode */
+		//rockchip,vcm-nrc-en = <0>;
+		/* NRC_MODE: 0:NRC start; 1: NRC landing */
+		//rockchip,vcm-nrc-mode = <1>;
+		/* PRESET[7:0]: NRC Current Setting */
+		//rockchip,vcm-nrc-preset = <>;
+		/* NRC_INF[1:0]: NRC inflection point */
+		//rockchip,vcm-nrc-infl = <0x01>;
+		/* NRC_TIME: NRC Operation Time: 0 or 1 */
+		//rockchip,vcm-nrc-time = <0>;
+		rockchip,camera-module-index = <0>;
+		rockchip,camera-module-facing = "back";
+	};
+
+	/* 7bit i2c address: 0x10/0x2d/0x3d/0x56 */
+	s5kjn1: s5kjn1@10 {
+		compatible = "samsung,s5kjn1";
+		status = "okay";
+		reg = <0x10>;
+		clocks = <&cru CLK_MIPI_CAMARAOUT_M4>;
+		clock-names = "xvclk";
+		power-domains = <&power RK3588_PD_VI>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&mipim1_camera4_clk>;
+		rockchip,grf = <&sys_grf>;
+		reset-gpios = <&gpio3 RK_PA7 GPIO_ACTIVE_HIGH>;
+		//pwdn-gpios = <&gpio1 RK_PB4 GPIO_ACTIVE_HIGH>;
+		avdd-supply = <&avdd2v8_48m>;
+		dovdd-supply = <&camio1v8>;
+		dvdd-supply = <&dvdd1v05_48m>;
+		rockchip,camera-module-index = <0>;
+		rockchip,camera-module-facing = "back";
+		rockchip,camera-module-name = "default";
+		rockchip,camera-module-lens-name = "default";
+		rockchip,spd-id = <1>;
+		lens-focus = <&cn3927v>;
+		flash-leds = <&aw36518_led0>;
+		eeprom-ctrl = <&otp_eeprom_a>;
+		port {
+			s5kjn1_out_dphy0: endpoint {
+				remote-endpoint = <&mipi_dphy0_in_s5kjn1>;
+				data-lanes = <1 2 3 4>;
+			};
+		};
+	};
+
+	gc8034: gc8034@37 {
+		compatible = "galaxycore,gc8034";
+		status = "okay";
+		reg = <0x37>;
+		clocks = <&cru CLK_MIPI_CAMARAOUT_M3>;
+		clock-names = "xvclk";
+		power-domains = <&power RK3588_PD_VI>;
+		pinctrl-names = "rockchip,camera_default";
+		pinctrl-0 = <&mipim1_camera3_clk>;
+		rockchip,grf = <&sys_grf>;
+		reset-gpios = <&gpio3 RK_PC4 GPIO_ACTIVE_LOW>;
+		pwdn-gpios = <&gpio3 RK_PC6 GPIO_ACTIVE_LOW>;
+		avdd-supply = <&avdd2v8_8m>;
+		dovdd-supply = <&camio1v8>;
+		dvdd-supply = <&dvdd1v2_8m>;
+		rockchip,camera-module-index = <0>;
+		rockchip,camera-module-facing = "back";
+		rockchip,camera-module-name = "default";
+		rockchip,camera-module-lens-name = "default";
+		eeprom-ctrl = <&otp_eeprom_b>;
+		port {
+			gc8034_out: endpoint {
+				remote-endpoint = <&mipi_gc8034_in_dcphy1>;
+				data-lanes = <1 2>;
+			};
+		};
+	};
+
+	ov02b10: ov02b10@3d {
+		compatible = "ovti,ov02b10";
+		status = "okay";
+		reg = <0x3d>;
+		clocks = <&cru CLK_MIPI_CAMARAOUT_M1>;
+		clock-names = "xvclk";
+		power-domains = <&power RK3588_PD_VI>;
+		pinctrl-names = "rockchip,camera_default";
+		pinctrl-0 = <&mipim1_camera1_clk>;
+		rockchip,grf = <&sys_grf>;
+		pwdn-gpios = <&gpio1 RK_PA6 GPIO_ACTIVE_LOW>;
+		avdd-supply = <&avdd2v8_2m>;
+		dovdd-supply = <&camio1v8>;
+		rockchip,camera-module-index = <0>;
+		rockchip,camera-module-facing = "back";
+		rockchip,camera-module-name = "default";
+		rockchip,camera-module-lens-name = "default";
+		port {
+			ov02b10_out: endpoint {
+				remote-endpoint = <&mipi_ov02b10_in_dcphy0>;
+				data-lanes = <1>;
+			};
+		};
+	};
+
+	otp_eeprom_a: otp_eeprom_a@51 {
+		compatible = "rk,otp_eeprom";
+		status = "okay";
+		reg = <0x51>;
+	};
+
+	otp_eeprom_b: otp_eeprom_b@53 {
+		compatible = "rk,otp_eeprom";
+		status = "okay";
+		reg = <0x53>;
+	};
+};
+
+&mipi0_csi2 {
+	status = "okay";
+
+	ports {
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		port@0 {
+			reg = <0>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+
+			mipi0_csi2_input: endpoint@1 {
+				reg = <1>;
+				remote-endpoint = <&csidcphy0_out>;
+			};
+		};
+
+		port@1 {
+			reg = <1>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+
+			mipi0_csi2_output: endpoint@0 {
+				reg = <0>;
+				remote-endpoint = <&cif_mipi_in0>;
+			};
+		};
+	};
+};
+
+&mipi1_csi2 {
+	status = "okay";
+
+	ports {
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		port@0 {
+			reg = <0>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+
+			mipi1_csi2_input: endpoint@1 {
+				reg = <1>;
+				remote-endpoint = <&csidcphy1_out>;
+			};
+		};
+
+		port@1 {
+			reg = <1>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+
+			mipi1_csi2_output: endpoint@0 {
+				reg = <0>;
+				remote-endpoint = <&cif_mipi_in1>;
+			};
+		};
+	};
+};
+
+&mipi2_csi2 {
+	status = "okay";
+
+	ports {
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		port@0 {
+			reg = <0>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+
+			mipi2_csi2_input: endpoint@1 {
+				reg = <1>;
+				remote-endpoint = <&csidphy0_out>;
+			};
+		};
+
+		port@1 {
+			reg = <1>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+
+			mipi2_csi2_output: endpoint@0 {
+				reg = <0>;
+				remote-endpoint = <&cif_mipi2_in>;
+			};
+		};
+	};
+};
+
+&pinctrl {
+	cam {
+		mipidcphy1_pwr: mipidcphy1-pwr {
+			rockchip,pins =
+				/* camera power en */
+				<4 RK_PC6 RK_FUNC_GPIO &pcfg_pull_none>;
+		};
+	};
+};
+
+&rkcif {
+	status = "okay";
+};
+
+#if 0
+&rkcif_mipi_lvds {
+	status = "okay";
+
+	port {
+		cif_mipi_in0: endpoint {
+			remote-endpoint = <&mipi0_csi2_output>;
+		};
+	};
+};
+
+&rkcif_mipi_lvds_sditf {
+	status = "okay";
+
+	port {
+		mipi_lvds_sditf: endpoint {
+			remote-endpoint = <&isp0_vir0>;
+		};
+	};
+};
+
+&rkcif_mipi_lvds1 {
+	status = "okay";
+
+	port {
+		cif_mipi_in1: endpoint {
+			remote-endpoint = <&mipi1_csi2_output>;
+		};
+	};
+};
+
+&rkcif_mipi_lvds1_sditf {
+	status = "okay";
+
+	port {
+		mipi1_lvds_sditf: endpoint {
+			remote-endpoint = <&isp0_vir1>;
+		};
+	};
+};
+
+&rkcif_mipi_lvds2 {
+	status = "okay";
+
+	port {
+		cif_mipi2_in: endpoint {
+			remote-endpoint = <&mipi2_csi2_output>;
+		};
+	};
+};
+
+&rkcif_mipi_lvds2_sditf {
+	status = "okay";
+
+	port {
+		mipi2_lvds_sditf: endpoint {
+			remote-endpoint = <&isp1_vir0>;
+		};
+	};
+};
+
+&rkcif_mmu {
+	status = "okay";
+};
+
+&rkisp0 {
+	status = "okay";
+
+};
+
+&isp0_mmu {
+	status = "okay";
+};
+
+&rkisp0_vir0 {
+
+	status = "okay";
+
+	port {
+		#address-cells = <1>;
+		#size-cells = <0>;
+		isp0_vir0: endpoint@0 {
+			reg = <0>;
+			remote-endpoint = <&mipi_lvds_sditf>;
+		};
+	};
+};
+
+&rkisp0_vir1 {
+	status = "okay";
+
+	port {
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		isp0_vir1: endpoint@1 {
+			reg = <1>;
+			remote-endpoint = <&mipi1_lvds_sditf>;
+		};
+	};
+};
+
+&rkisp1 {
+	status = "okay";
+};
+
+&isp1_mmu {
+	status = "okay";
+};
+
+&rkisp1_vir0 {
+	status = "okay";
+
+	port {
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		isp1_vir0: endpoint@0 {
+			reg = <0>;
+			remote-endpoint = <&mipi2_lvds_sditf>;
+		};
+	};
+};
+#else
+&rkcif_mipi_lvds {
+	status = "okay";
+
+	port {
+		cif_mipi_in0: endpoint {
+			remote-endpoint = <&mipi0_csi2_output>;
+		};
+	};
+};
+
+&rkcif_mipi_lvds_sditf {
+	status = "okay";
+
+	port {
+		mipi_lvds_sditf: endpoint {
+			remote-endpoint = <&isp0_vir0>;
+		};
+	};
+};
+
+&rkcif_mipi_lvds1 {
+	status = "okay";
+
+	port {
+		cif_mipi_in1: endpoint {
+			remote-endpoint = <&mipi1_csi2_output>;
+		};
+	};
+};
+
+&rkcif_mipi_lvds1_sditf {
+	status = "okay";
+
+	port {
+		mipi1_lvds_sditf: endpoint {
+			remote-endpoint = <&isp0_vir1>;
+		};
+	};
+};
+
+&rkcif_mipi_lvds2 {
+	status = "okay";
+
+	port {
+		cif_mipi2_in: endpoint {
+			remote-endpoint = <&mipi2_csi2_output>;
+		};
+	};
+};
+
+&rkcif_mipi_lvds2_sditf {
+	status = "okay";
+
+	port {
+		mipi2_lvds_sditf: endpoint {
+			remote-endpoint = <&isp0_vir2>;
+		};
+	};
+};
+
+&rkcif_mmu {
+	status = "okay";
+};
+
+&rkisp_unite {
+	status = "okay";
+
+};
+
+&rkisp_unite_mmu {
+	status = "okay";
+};
+
+&rkisp0_vir0 {
+	status = "okay";
+	/*
+	 * dual isp process image case
+	 * other rkisp hw and virtual nodes should disabled
+	 */
+	rockchip,hw = <&rkisp_unite>;
+	port {
+		#address-cells = <1>;
+		#size-cells = <0>;
+		isp0_vir2: endpoint@0 {
+			reg = <0>;
+			remote-endpoint = <&mipi2_lvds_sditf>;
+		};
+	};
+};
+#if 1
+&rkcif_mipi_lvds_sditf {
+	status = "okay";
+
+	port {
+		mipi_lvds_sditf: endpoint {
+			remote-endpoint = <&isp0_vir0>;
+		};
+	};
+};
+
+&rkcif_mipi_lvds1_sditf {
+	status = "okay";
+
+	port {
+		mipi1_lvds_sditf: endpoint {
+			remote-endpoint = <&isp0_vir1>;
+		};
+	};
+};
+
+&rkisp0_vir1 {
+	status = "okay";
+	/*
+	 * dual isp process image case
+	 * other rkisp hw and virtual nodes should disabled
+	 */
+	rockchip,hw = <&rkisp_unite>;
+	port {
+		#address-cells = <1>;
+		#size-cells = <0>;
+		isp0_vir1: endpoint@0 {
+			reg = <0>;
+			remote-endpoint = <&mipi1_lvds_sditf>;
+		};
+	};
+};
+&rkisp0_vir2 {
+	status = "okay";
+	/*
+	 * dual isp process image case
+	 * other rkisp hw and virtual nodes should disabled
+	 */
+	rockchip,hw = <&rkisp_unite>;
+	port {
+		#address-cells = <1>;
+		#size-cells = <0>;
+		isp0_vir0: endpoint@0 {
+			reg = <0>;
+			remote-endpoint = <&mipi_lvds_sditf>;
+		};
+	};
+};
+#endif
+#endif

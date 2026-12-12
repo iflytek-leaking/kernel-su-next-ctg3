@@ -1,0 +1,1966 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR MIT)
+/*
+ * Copyright (c) 2021 Rockchip Electronics Co., Ltd.
+ * Copyright (C) 2022-2026 Anhui Yunshu Zhihui Technology Co., Ltd.
+ *
+ */
+
+#include <dt-bindings/usb/pd.h>
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/pwm/pwm.h>
+#include <dt-bindings/pinctrl/rockchip.h>
+#include <dt-bindings/input/rk-input.h>
+#include <dt-bindings/display/drm_mipi_dsi.h>
+#include <dt-bindings/display/media-bus-format.h>
+#include <dt-bindings/display/rockchip_vop.h>
+#include <dt-bindings/sensor-dev.h>
+#include "rk3588s.dtsi"
+#include "rk3588-android.dtsi"
+#include "rk3588-rk806-single.dtsi"
+
+/ {
+	adc_keys: adc-keys {
+		compatible = "adc-keys";
+		io-channels = <&saradc 1>;
+		io-channel-names = "buttons";
+		keyup-threshold-microvolt = <1800000>;
+		poll-interval = <100>;
+
+		vol-up-key {
+			label = "volume up";
+			linux,code = <KEY_VOLUMEUP>;
+			press-threshold-microvolt = <17000>;
+		};
+
+		vol-down-key {
+			label = "volume down";
+			linux,code = <KEY_VOLUMEDOWN>;
+			press-threshold-microvolt = <417000>;
+		};
+	};
+	multi_dais: multi-dais {
+		status = "okay";
+		compatible = "rockchip,multi-dais";
+		dais = <&pdm1>, <&i2s0_8ch>;
+		capture,channel-mapping = <4 2>;
+		playback,channel-mapping = <0 4>;
+		#sound-dai-cells = <0>;
+	};
+
+	aw883xx_sound: aw883x-sound {
+		status = "okay";
+		compatible = "rockchip,multicodecs-card";
+		rockchip,card-name = "rockchip-aw883xx";
+		rockchip,codec-hp-det;
+		rockchip,format = "i2s";
+		rockchip,mclk-fs = <256>;
+		rockchip,cpu = <&multi_dais>;
+		rockchip,codec = <&aw883xx_7_1 &aw883xx_7_2 &aw883xx_8_1 &aw883xx_8_2>;
+	};
+
+	backlight: backlight {
+		compatible = "pwm-backlight";
+		pwms = <&pwm6 0 25000 0>;
+		brightness-levels = <
+			  0  20  20  21  21  22  22  23
+			 23  24  24  25  25  26  26  27
+			 27  28  28  29  29  30  30  31
+			 31  32  32  33  33  34  34  35
+			 35  36  36  37  37  38  38  39
+			 40  41  42  43  44  45  46  47
+			 48  49  50  51  52  53  54  55
+			 56  57  58  59  60  61  62  63
+			 64  65  66  67  68  69  70  71
+			 72  73  74  75  76  77  78  79
+			 80  81  82  83  84  85  86  87
+			 88  89  90  91  92  93  94  95
+			 96  97  98  99 100 101 102 103
+			104 105 106 107 108 109 110 111
+			112 113 114 115 116 117 118 119
+			120 121 122 123 124 125 126 127
+			128 129 130 131 132 133 134 135
+			136 137 138 139 140 141 142 143
+			144 145 146 147 148 149 150 151
+			152 153 154 155 156 157 158 159
+			160 161 162 163 164 165 166 167
+			168 169 170 171 172 173 174 175
+			176 177 178 179 180 181 182 183
+			184 185 186 187 188 189 190 191
+			192 193 194 195 196 197 198 199
+			200 201 202 203 204 205 206 207
+			208 209 210 211 212 213 214 215
+			216 217 218 219 220 221 222 223
+			224 225 226 227 228 229 230 231
+			232 233 234 235 236 237 238 239
+			240 241 242 243 244 245 246 247
+			248 249 250 251 252 253 254 255
+		>;
+		default-brightness-level = <200>;
+		enable-gpios = <&gpio1 RK_PA1 GPIO_ACTIVE_HIGH>;
+	};
+
+	vdd_moto_5v: sgm66055 {
+		compatible = "regulator-fixed";
+		gpio = <&aw95016 11 GPIO_ACTIVE_LOW>;
+		regulator-name = "vdd_moto_5v";
+		regulator-min-microvolt = <5000000>;
+		regulator-max-microvolt = <5000000>;
+		enable-active-high;
+		// regulator-boot-on;
+	};
+
+	camera_moto: sgm42622b {
+		compatible = "sgmicro,sgm42622b";
+		pinctrl-names = "default", "setup";
+		pinctrl-0 = <&pwm10m0_pins>;
+		pinctrl-1 = <&sgm42622b_mode3>;
+		vbstmoto-supply = <&vdd_moto_5v>;
+		pwm-names = "stck";
+		pwms = <&pwm10 0 80000 0>;
+
+		mode-gpios = <&gpio1 RK_PA4 GPIO_ACTIVE_HIGH>,
+		             <&gpio1 RK_PC1 GPIO_ACTIVE_HIGH>,
+		             <&gpio3 RK_PA0 GPIO_ACTIVE_HIGH>,
+		             <&gpio1 RK_PA6 GPIO_ACTIVE_HIGH>;
+
+		reset-gpios = <&aw95016 12 GPIO_ACTIVE_HIGH>;
+		enable-gpios = <&aw95016 8 GPIO_ACTIVE_HIGH>;
+		fault-gpios = <&gpio1 RK_PB5 GPIO_ACTIVE_LOW>;
+	};
+
+	charge-animation {
+		compatible = "rockchip,uboot-charge";
+		rockchip,uboot-charge-on = <0>;
+		rockchip,android-charge-on = <1>;
+		rockchip,uboot-low-power-voltage = <3400>;
+		rockchip,screen-on-voltage = <3600>;
+		rockchip,uboot-exit-charge-level = <0>;
+		rockchip,uboot-exit-charge-auto = <1>;
+		rockchip,uboot-exit-charge-voltage = <3500>;
+		rockchip,system-suspend = <0>;
+		/** check poweron reason when charger offline*/
+		rockchip,poweron-reason-check = <0x80>; //0x80: PRESS PWRON to turn on PMU
+
+		regulator-on-in-mem = <&vdd_log_s0>, <&vcc_2v0_pldo_s3>,
+			<&vdd2_ddr_s3>, <&vcc_1v8_s3>, <&vcc_1v8_s0>,
+			<&vdd_0v75_s3>, <&pldo6_s3>;
+
+		regulator-off-in-mem = <&vdd_gpu_s0>, <&vdd_npu_s0>,
+			<&vdd_vdenc_s0>, <&vdd_gpu_mem_s0>, <&vdd_npu_mem_s0>,
+			<&vdd_vdenc_mem_s0>, <&avcc_1v8_s0>, <&vcc_3v3_s0>,
+			<&vccio_sd_s0>, <&avdd_0v75_s0>, <&vdd_0v85_s0>,
+			<&vdd_cpu_big1_s0>, <&vdd_cpu_big0_s0>, <&vdd_cpu_lit_s0>,
+			<&vdd_cpu_big1_mem_s0>, <&vdd_cpu_big0_mem_s0>, <&vdd_cpu_lit_mem_s0>,
+			<&vddq_ddr_s0>, <&vdd_ddr_s0>, <&vdd_ddr_pll_s0>,
+			<&avdd_1v2_s0>, <&vdd_0v75_s0>, <&vcc_3v3_s3>;
+		status = "okay";
+	};
+
+	bt-sound {
+		compatible = "simple-audio-card";
+		simple-audio-card,format = "dsp_a";
+		simple-audio-card,bitclock-inversion = <1>;
+		simple-audio-card,mclk-fs = <256>;
+		simple-audio-card,name = "rockchip,bt";
+		simple-audio-card,cpu {
+			sound-dai = <&i2s2_2ch>;
+		};
+		simple-audio-card,codec {
+			sound-dai = <&bt_sco>;
+		};
+	};
+
+	bt_sco: bt-sco {
+		compatible = "delta,dfbmcs320";
+		#sound-dai-cells = <0>;
+		status = "okay";
+	};
+
+	bat: battery {
+		compatible = "simple-battery";
+		charge-full-design-microamp-hours = <12000000>;
+	//	charge-full-design-microamp-hours = <6240000>;
+		precharge-current-microamp = <180000>;
+		precharge-upper-limit-microvolt = <3600000>;
+		charge-term-current-microamp = <300000>;
+		constant-charge-current-max-microamp = <10000000>;
+		constant-charge-voltage-max-microvolt = <4400000>;
+		factory-internal-resistance-micro-ohms = <80>;
+		voltage-max-design-microvolt = <4400000>;
+		voltage-min-design-microvolt = <3000000>;
+	};
+
+	charger-manager {
+		compatible = "rockchip-charger-manager";
+		cm-name = "battery";
+		cm-poll-mode = <2>;
+		cm-poll-interval = <1000>;
+
+		cm-chargers = "sgm4154x-charger";
+		/*cm-chargers = "sc89890-charger";*/
+		cm-charge-pump = "sc8551-standalone";
+		cm-chargers-phandle = <&usbc0>;
+		cm-fuel-gauge = "cw221X-bat";
+		monitored-battery = <&bat>;
+		extcon = <&u2phy0>;
+		cm-jeita-temp-charge-table =
+			<0 5 2300000 4400000>, <5 10 3500000 4400000>, <10 15 4500000 4400000>,
+			<15 45 10000000 4400000>, <45 60 6000000 4200000>;
+
+		/**
+		 * charge may cannot terminate normally when default 500mA
+		 * because the charging ic caused by system power
+		 * consumption triggers iindpm.
+		 **/
+		sdp-default-input-current-ua = <700000>;
+	};
+
+	dp0_sound: dp0-sound {
+		status = "okay";
+		compatible = "rockchip,hdmi";
+		rockchip,card-name= "rockchip,dp0";
+		rockchip,mclk-fs = <512>;
+		rockchip,cpu = <&spdif_tx2>;
+		rockchip,codec = <&dp0 1>;
+		rockchip,jack-det;
+	};
+
+	es7202_sound_micarray: es7202-sound-micarray {
+		status = "disabled";
+		compatible = "rockchip,multicodecs-card";
+		rockchip,card-name = "rockchip,es7202-sound";
+		rockchip,cpu = <&pdm1>;
+		rockchip,codec = <&es7202_7 &es7202_8>;
+	};
+
+	es8326_sound: es8326-sound {
+		status = "okay";
+		compatible = "rockchip,multicodecs-card";
+		rockchip,card-name = "rockchip-es8326";
+		//rockchip,codec-hp-det;
+		rockchip,format = "i2s";
+		rockchip,mclk-fs = <256>;
+		rockchip,cpu = <&i2s1_8ch>;
+		rockchip,codec = <&es8326>;
+		rockchip,audio-routing =
+		"Headphone", "HPOL",
+		"Headphone", "HPOR",
+		"Headphone", "Headphone Power",
+		"Headphone", "Headphone Power",
+		"MIC1", "Headset Mic",
+		"MIC2", "Main Mic",
+		"Headset Mic", "MicBias",
+		"Main Mic", "MicBias";
+	};
+
+	grf: syscon@fd580000 {
+		compatible = "rockchip,rk3588-grf", "syscon";
+		reg = <0x0 0xfd580000 0x0 0x80000>;
+	};
+
+	hall_sensor: hall-mh248 {
+		compatible = "hall-mh248";
+		pinctrl-names = "default";
+		pinctrl-0 = <&mh248_irq_gpio>;
+		irq-gpio = <&gpio0 RK_PA4 IRQ_TYPE_EDGE_BOTH>;
+		hall-active = <1>;
+		status = "okay";
+	};
+
+	/* ntc check */
+	/*
+	test-power {
+		status = "okay";
+	};
+	*/
+
+	vcc5v0_sys: vcc5v0-sys {
+		compatible = "regulator-fixed";
+		regulator-name = "vcc5v0_sys";
+		regulator-always-on;
+		regulator-boot-on;
+		regulator-min-microvolt = <5000000>;
+		regulator-max-microvolt = <5000000>;
+	};
+
+	vcc_1v1_nldo_s3: vcc-1v1-nldo-s3 {
+		compatible = "regulator-fixed";
+		regulator-name = "vcc_1v1_nldo_s3";
+		regulator-always-on;
+		regulator-boot-on;
+		regulator-min-microvolt = <1100000>;
+		regulator-max-microvolt = <1100000>;
+		vin-supply = <&vcc5v0_sys>;
+	};
+
+	vcc3v3_ktz8868: vcc3v3-ktz8868 {
+		compatible = "regulator-fixed";
+		regulator-name = "vcc3v3_ktz8868";
+		regulator-always-on;
+		regulator-boot-on;
+		enable-active-high;
+		gpio = <&gpio3 RK_PC5 GPIO_ACTIVE_HIGH>;
+		vin-supply = <&vcc_1v8_s3>;
+	};
+
+	wireless_bluetooth: wireless-bluetooth {
+		compatible = "bluetooth-platdata";
+		//clocks = <&hym8563>;
+		//clock-names = "ext_clock";
+		uart_rts_gpios = <&gpio3 RK_PD2 GPIO_ACTIVE_LOW>;
+		pinctrl-names = "default", "rts_gpio";
+		pinctrl-0 = <&uart9m2_rtsn>,  <&bt_reset_gpio>, <&bt_wake_gpio>, <&bt_irq_gpio>;
+		pinctrl-1 = <&uart9_gpios>;
+		BT,reset_gpio    = <&gpio0 RK_PD4 GPIO_ACTIVE_HIGH>;
+		BT,wake_gpio     = <&gpio0 RK_PC6 GPIO_ACTIVE_HIGH>;
+		BT,wake_host_irq = <&gpio0 RK_PC5 GPIO_ACTIVE_HIGH>;
+		status = "okay";
+	};
+
+	wireless_wlan: wireless-wlan {
+		compatible = "wlan-platdata";
+		wifi_chip_type = "ap6275p";
+		pinctrl-names = "default";
+		pinctrl-0 = <&wifi_host_wake_irq>;
+		WIFI,host_wake_irq = <&gpio0 RK_PA0 GPIO_ACTIVE_HIGH>;
+		WIFI,poweren_gpio = <&gpio0 RK_PC7 GPIO_ACTIVE_HIGH>;
+		status = "okay";
+	};
+};
+
+&av1d_mmu {
+	status = "okay";
+};
+
+&combphy0_ps {
+	status = "okay";
+};
+
+&cpu_l0 {
+	cpu-supply = <&vdd_cpu_lit_s0>;
+	mem-supply = <&vdd_cpu_lit_mem_s0>;
+};
+
+&cpu_b0 {
+	cpu-supply = <&vdd_cpu_big0_s0>;
+	mem-supply = <&vdd_cpu_big0_mem_s0>;
+};
+
+&cpu_b2 {
+	cpu-supply = <&vdd_cpu_big1_s0>;
+	mem-supply = <&vdd_cpu_big1_mem_s0>;
+};
+
+&dp0 {
+	status = "okay";
+};
+
+&dp0_in_vp0 {
+	status = "okay";
+};
+
+&dp0_in_vp1 {
+	status = "disabled";
+};
+
+&dsi0 {
+	rockchip,lane-rate = <1200>;
+	min-refresh-rate = <60>;
+	max-refresh-rate = <120>;
+	auto-calculation-mode;
+	rockchip,dual-channel = <&dsi1>;
+	status = "okay";
+
+	dsi0_panel: panel@0 {
+		status = "okay";
+		compatible = "simple-panel-dsi";
+		reg = <0>;
+		backlight = <&backlight>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&lcd_rst_gpio>;
+		vsp0-supply = <&outp0>;
+		vsn0-supply = <&outn0>;
+		vsp1-supply = <&outp1>;
+		vsn1-supply = <&outn1>;
+
+		enable-gpios = <&gpio3 RK_PC2 GPIO_ACTIVE_HIGH>;
+		reset-gpios = <&gpio3 RK_PB4 GPIO_ACTIVE_LOW>;
+		reset-delay-ms = <5>;
+		enable-delay-ms = <0>;
+		prepare-delay-ms = <10>;
+		unprepare-delay-ms = <5>;
+		disable-delay-ms = <60>;
+		init-delay-ms = <10>;
+		dsi,flags = <(MIPI_DSI_MODE_VIDEO | MIPI_DSI_MODE_VIDEO_BURST |
+			      MIPI_DSI_MODE_LPM | MIPI_DSI_MODE_EOT_PACKET)>;
+		dsi,format = <MIPI_DSI_FMT_RGB101010>;
+		dsi,lanes  = <8>;
+		slice-width = <756>;
+		slice-height = <24>;
+		version-major = <1>;
+		version-minor = <2>;
+		compressed-data;
+
+		panel-init-sequence = [
+			/* PPS Setting */
+			// 10bit_3x75
+			0a 02 59 12 00 00 AB 30 80 07 E0 0B D0 00 18 02 F4 02 F4 02 00 02 9A 00 20 02 90 00 0A 00 0D 04 86 03 07 18 00 10 F0 07 10 20 00 06 0F 0F 33 0E 1C 2A 38 46 54 62 69 70 77 79 7B 7D 7E 02 02 22 00 2A 40 2A BE 3A FC 3A FA 3A F8 3B 38 3B 78 3B B6 4B B6 4B F4 4B F4 6C 34 84 74 00
+			// 10bit_3x
+			// 0a 31 59 12 00 00 AB 30 A0 07 E0 0B D0 00 18 02 F4 03 B1 01 9A 02 48 00 19 02 59 00 0E 00 0D 04 86 03 B5 16 00 10 EC 07 10 20 00 06 0F 0F 33 0E 1C 2A 38 46 54 62 69 70 77 79 7B 7D 7E 01 C2 22 00 2A 40 32 BE 3A FC 3A FA 3A F8 3B 38 3B 78 3B 76 4B B6 4B B6 4B F4 5B F4 7C 34 00
+			// 8bit_3x
+			// 0a 31 59 12 00 00 89 30 80 07 E0 0B D0 00 18 02 F4 02 F4 02 00 02 9A 00 20 02 90 00 0A 00 0D 04 86 03 07 18 00 10 F0 03 0C 20 00 06 0B 0B 33 0E 1C 2A 38 46 54 62 69 70 77 79 7B 7D 7E 01 02 01 00 09 40 09 BE 19 FC 19 FA 19 F8 1A 38 1A 78 1A B6 2A B6 2A F4 2A F4 4B 34 63 74 00
+			/* Other */
+			23 00 02 FF 20
+			23 00 02 FB 01
+			23 00 02 05 81
+			23 00 02 07 4B
+			23 00 02 08 23
+			23 00 02 0D 43
+			23 00 02 0F 82
+			23 00 02 10 32
+			23 00 02 32 72
+			23 00 02 58 43
+			23 00 02 65 FF
+			23 00 02 69 DD
+			23 00 02 6D FF
+			23 00 02 78 93
+
+			23 00 02 95 EB
+			23 00 02 96 EB
+
+			29 00 0D EC 4B 4B 4B 4B 5A 5A 5A 5A E1 E1 E1 E1
+			23 00 02 FF 21
+			23 00 02 FB 01
+
+			23 00 02 BC 00
+			23 00 02 FF 23
+			23 00 02 FB 01
+			29 00 03 75 00 00
+			29 00 03 76 01 02
+			29 00 03 77 01 02
+			29 00 03 78 01 02
+			29 00 03 7A 63 63
+			29 00 03 7B B3 B3
+			29 00 03 7C 2D 32
+			29 00 03 7E 10 10
+			29 00 03 BA 85 00
+			29 00 03 BB 83 00
+			29 00 04 BC 41 00 00
+			23 00 02 FF 24
+			23 00 02 FB 01
+			29 00 11 00 27 27 0D 0C 0F 0E 28 28 26 26 26 3A 04 05 23 22
+			29 00 09 01 29 29 08 2E 2E 2C 2C 03
+			29 00 11 02 27 27 0D 0C 0F 0E 28 28 26 26 26 3A 04 05 25 24
+			29 00 09 03 29 29 08 2E 2E 2C 2C 03
+			23 00 02 1C 80
+			23 00 02 2F 02
+			23 00 02 30 01
+			23 00 02 31 52
+			23 00 02 33 06
+			23 00 02 34 07
+			23 00 02 35 12
+			23 00 02 37 22
+			23 00 02 3B 5B
+			23 00 02 3D 02
+			23 00 02 3F 0B
+			23 00 02 47 24
+			23 00 02 4B 5B
+			23 00 02 4C 01
+			23 00 02 51 21
+			23 00 02 52 43
+			23 00 02 53 65
+			29 00 03 55 0A 0A
+			23 00 02 56 04
+			23 00 02 58 10
+			23 00 02 59 10
+			23 00 02 5A 07
+			23 00 02 5B 53
+			29 00 03 5E 00 18
+			29 00 03 60 71 7A
+			23 00 02 61 E0
+			23 00 02 67 21
+			23 00 02 68 43
+			23 00 02 6B 34
+			23 00 02 6C 12
+			23 00 02 71 04
+			23 00 02 7E 20
+			23 00 02 7F E1
+			29 00 04 92 60 01 12
+			29 00 03 93 1A 00
+			29 00 03 94 8E 00
+			23 00 02 95 09
+			29 00 04 96 80 BA 00
+			23 00 02 97 C0
+			23 00 02 9A 0A
+			23 00 02 A5 00
+			29 00 04 AA B7 B7 2D
+			23 00 02 AB 22
+			29 00 04 B6 08 08 00
+			29 00 04 C2 CC 00 01
+			23 00 02 C4 2A
+			23 00 02 D4 03
+			23 00 02 D6 46
+			23 00 02 D7 25
+			23 00 02 D9 21
+			23 00 02 DB 08
+			23 00 02 DD 44
+			23 00 02 DF 07
+			23 00 02 E1 07
+			23 00 02 E3 07
+			23 00 02 E5 07
+			23 00 02 E9 07
+			23 00 02 EB 07
+			23 00 02 EF 07
+			23 00 02 F1 23
+			23 00 02 F2 23
+			23 00 02 F3 23
+			23 00 02 F4 22
+			23 00 02 F5 23
+			23 00 02 F6 23
+			23 00 02 F7 24
+			23 00 02 FF 25
+			23 00 02 FB 01
+			23 00 02 05 00
+			23 00 02 0F 20
+			23 00 02 14 25
+			23 00 02 15 04
+			23 00 02 16 4A
+			23 00 02 1F 07
+			23 00 02 20 53
+			23 00 02 23 09
+			23 00 02 24 20
+			23 00 02 26 07
+			23 00 02 27 53
+			23 00 02 2A 09
+			23 00 02 2B 20
+			23 00 02 31 20
+			23 00 02 33 07
+			23 00 02 34 53
+			23 00 02 37 09
+			23 00 02 38 20
+			23 00 02 39 0A
+			23 00 02 3A 02
+			23 00 02 3F 20
+			23 00 02 40 00
+			23 00 02 42 0B
+			23 00 02 45 5B
+			23 00 02 47 5B
+			23 00 02 48 07
+			23 00 02 49 53
+			23 00 02 4C 09
+			23 00 02 4D 20
+			23 00 02 4E 0A
+			23 00 02 50 07
+			23 00 02 51 53
+			23 00 02 54 09
+			23 00 02 55 20
+			23 00 02 56 0A
+			23 00 02 5B A0
+			23 00 02 5E 5B
+			23 00 02 60 5B
+			23 00 02 61 07
+			23 00 02 62 53
+			23 00 02 65 09
+			23 00 02 66 20
+			23 00 02 67 0A
+			23 00 02 68 02
+			23 00 02 6A 02
+			23 00 02 6B 44
+			23 00 02 6C 0F
+			23 00 02 6D 0E
+			23 00 02 6E 18
+			23 00 02 6F 12
+			23 00 02 C1 46
+			23 00 02 C5 1F
+			23 00 02 C6 10
+			23 00 02 DB 03
+			23 00 02 DC 56
+			23 00 02 DD 06
+			23 00 02 DE AD
+			23 00 02 FF 26
+			23 00 02 FB 01
+			23 00 02 04 6E
+			23 00 02 06 6F
+			23 00 02 0A 05
+			23 00 02 0D 06
+			23 00 02 0F 00
+			23 00 02 13 90
+			23 00 02 14 9C
+			29 00 05 19 11 13 13 13
+			29 00 05 1A 32 0A 0A 0A
+			29 00 05 1B 10 12 12 12
+			29 00 05 1C 55 2D 2D 2D
+			23 00 02 1D 00
+			23 00 02 1E 60
+			23 00 02 1F 60
+			23 00 02 24 02
+			23 00 02 25 60
+			23 00 02 26 26
+			29 00 05 2A 11 13 13 13
+			29 00 05 2B 2D 05 05 05
+			29 00 0A 2D 00 00 00 0E 00 00 0F 04 00
+			23 00 02 2F 0B
+			23 00 02 30 60
+			23 00 02 32 60
+			23 00 02 33 22
+			23 00 02 34 96
+			23 00 02 35 78
+			23 00 02 36 96
+			23 00 02 37 78
+			23 00 02 38 06
+			23 00 02 39 04
+			23 00 02 3A 60
+			29 00 07 3D 00 80 28 20 00 00
+			23 00 02 3F 03
+			23 00 02 40 E5
+			23 00 02 41 E5
+			23 00 02 42 E5
+			23 00 02 43 02
+			23 00 02 44 E5
+			23 00 02 45 0B
+			23 00 02 46 E5
+			23 00 02 48 E5
+			23 00 02 49 04
+			23 00 02 4A E5
+			23 00 02 4D 02
+			23 00 02 4E DB
+			23 00 02 4F 02
+			23 00 02 50 DB
+			23 00 02 51 07
+			23 00 02 52 D9
+			23 00 02 53 02
+			23 00 02 54 72
+			23 00 02 56 07
+			23 00 02 58 D9
+			23 00 02 5B 07
+			23 00 02 5C D9
+			23 00 02 60 07
+			23 00 02 61 D9
+			23 00 02 64 07
+			23 00 02 65 D9
+			23 00 02 69 07
+			23 00 02 6A D9
+			23 00 02 6E 02
+			23 00 02 6F DB
+			23 00 02 70 02
+			23 00 02 71 DB
+			23 00 02 72 07
+			23 00 02 73 D9
+			23 00 02 74 02
+			23 00 02 75 72
+			23 00 02 7B 02
+			23 00 02 7C DB
+			23 00 02 7E 02
+			23 00 02 7F DB
+			23 00 02 80 FF
+			23 00 02 81 FF
+			29 00 05 82 00 64 64 64
+			29 00 04 84 5A 5A 5A
+			23 00 02 8B 37
+			23 00 02 8C 0B
+			23 00 02 8D 00
+			23 00 02 8F 06
+			23 00 02 93 A8
+			23 00 02 94 A8
+			29 00 03 97 00 00
+			29 00 05 99 10 10 10 10
+			29 00 05 9A 51 51 51 51
+			29 00 05 9B 0F 0F 0F 0F
+			29 00 05 9C 74 74 74 74
+			29 00 05 9D 10 10 10 10
+			29 00 05 9E 4C 4C 4C 4C
+			23 00 02 A7 03
+			29 00 03 CD 36 4C
+			29 00 03 CE 33 4C
+			29 00 04 CF 01 00 35
+			29 00 03 D0 00 00
+			29 00 03 D1 00 00
+			23 00 02 D2 2D
+			23 00 02 FF 27
+			23 00 02 FB 01
+			23 00 02 13 06
+			23 00 02 50 00
+			23 00 02 58 80
+			23 00 02 59 00
+			23 00 02 5A 00
+			23 00 02 5B 84
+			23 00 02 5C 00
+			23 00 02 5D 00
+			23 00 02 5E 00
+			23 00 02 5F 00
+			29 00 03 60 00 00
+			29 00 03 61 00 00
+			29 00 03 62 00 00
+			29 00 03 63 00 00
+			29 00 03 64 00 00
+			29 00 03 65 00 00
+			29 00 03 66 00 00
+			29 00 03 67 00 00
+			29 00 03 68 00 00
+			23 00 02 69 80
+			23 00 02 76 80
+			29 00 03 77 2C 00
+			23 00 02 78 80
+			23 00 02 79 37
+			23 00 02 7A 00
+			23 00 02 7B 8C
+			23 00 02 7D 04
+			23 00 02 7E 22
+			23 00 02 7F 01
+			29 00 03 80 26 09
+			29 00 03 81 17 00
+			29 00 03 82 B3 00
+			29 00 03 83 0C 00
+			29 00 03 84 13 00
+			29 00 03 85 14 00
+			29 00 03 86 B3 00
+			29 00 03 87 0C 00
+			29 00 03 88 13 00
+			23 00 02 89 80
+			23 00 02 96 80
+			29 00 03 97 2C 00
+			23 00 02 D1 54
+			23 00 02 FF 2A
+			23 00 02 FB 01
+			23 00 02 00 13
+			23 00 02 01 08
+			23 00 02 02 77
+			23 00 02 03 07
+			23 00 02 05 07
+			23 00 02 07 7F
+			23 00 02 08 07
+			23 00 02 0A 07
+			23 00 02 0C 07
+			23 00 02 0E 23
+			23 00 02 0F 23
+			23 00 02 10 23
+			23 00 02 11 23
+			23 00 02 12 23
+			23 00 02 13 23
+			23 00 02 14 09
+			23 00 02 15 09
+			23 00 02 16 5A
+			23 00 02 17 09
+			23 00 02 18 5A
+			23 00 02 19 09
+			23 00 02 1A 5A
+			23 00 02 1B 09
+			23 00 02 1C 5A
+			23 00 02 1E 09
+			23 00 02 1F 09
+			23 00 02 25 15
+			23 00 02 27 5F
+			23 00 02 28 78
+			23 00 02 30 02
+			23 00 02 32 CE
+			23 00 02 33 91
+			23 00 02 35 00
+			29 00 0E 4B 00 0F 0F 00 00 11 00 00 00 00 00 00 00
+			23 00 02 64 96
+			23 00 02 67 9E
+			23 00 02 68 00
+			23 00 02 69 00
+			23 00 02 6A 9E
+			23 00 02 6B 00
+			23 00 02 6C 00
+			23 00 02 79 96
+			23 00 02 7C 96
+			23 00 02 7F 96
+			23 00 02 82 96
+			23 00 02 85 96
+			23 00 02 88 9E
+			23 00 02 89 00
+			23 00 02 8A 00
+			23 00 02 8B 16
+			23 00 02 8C 00
+			23 00 02 8D 00
+			23 00 02 8E 16
+			23 00 02 8F 00
+			23 00 02 90 00
+			23 00 02 92 00
+			23 00 02 93 00
+			23 00 02 94 06
+			23 00 02 99 91
+			23 00 02 9A 0A
+			23 00 02 A2 3F
+			23 00 02 A3 F0
+			23 00 02 A4 3F
+			23 00 02 A5 C3
+			23 00 02 A9 21
+			29 00 03 B1 00 01
+			29 00 04 B3 16 00 00
+			23 00 02 B7 FF
+			23 00 02 B8 40
+			29 00 0C B9 94 00 79 00 F8 BC 2E 5F 41 02 00
+			29 00 09 BA AA AA A5 A5 E1 E1 FF FF
+			29 00 11 BB AA AA AA AA AA 55 AA 55 38 C7 38 C7 FF FF FF FF
+
+			29 00 03 BC 77 07
+			23 00 02 C4 12
+			23 00 02 C5 09
+			23 00 02 C6 20
+			23 00 02 C8 0A
+			23 00 02 CA 01
+			29 00 05 CB 11 00 00 00
+			29 00 07 CC A5 5A 00 A5 5A 00
+			23 00 02 D0 04
+			23 00 02 D1 01
+			23 00 02 DB 00
+			23 00 02 F4 91
+			23 00 02 F5 0A
+
+			23 00 02 FF F0
+			23 00 02 FB 01
+			23 00 02 FA 05
+			23 00 02 76 16
+
+			23 00 02 FF 10
+			23 00 02 FB 01
+			29 00 07 3B 03 8E 1A 04 04 00
+			23 00 02 90 03
+
+			// 10bit_3x75
+			29 00 11 91 AB A8 00 18 D2 00 00 00 02 90 00 0A 04 86 03 07
+			29 00 03 92 10 F0
+			// 10bit_3x
+			// 39 00 11 91 AB AA 00 18 D1 9A 00 00 02 59 00 0E 04 86 03 B5
+			// 39 00 03 92 10 EC
+
+			23 00 02 9D 01
+			// 23 00 02 B2 91
+			// 23 00 02 B3 00
+
+			23 00 02 ff 2a
+			23 00 02 fb 01
+			23 00 02 30 03
+			23 00 02 32 aa
+			23 00 02 33 fe
+			23 00 02 35 0c
+			23 00 02 be 03
+
+			/* for te */
+			23 00 02 ff 27
+			23 00 02 fb 01
+			/* te as hsync */
+			//23 00 02 d1 cc
+			//23 00 02 d2 59
+
+			/* te as vsync*/
+			23 00 02 d1 cc
+			23 00 02 d2 5f
+
+			23 00 02 ff 27
+			23 00 02 fb 01
+			23 00 02 e0 02
+			23 00 02 e1 a0
+
+			23 00 02 ff 26
+			23 00 02 fb 01
+			23 00 02 f8 1e
+
+			23 00 02 ff 10
+			23 00 02 fb 01
+			23 00 02 b2 80
+
+			05 67 01 11
+			05 00 01 29
+		];
+
+		panel-exit-sequence = [
+			05 00 01 28
+			05 14 01 10
+		];
+
+		disp_timings0: display-timings {
+			native-mode = <&dsi0_timing0>;
+			dsi0_timing0: timing0 {
+				/* 3024x2016@60  */
+				clock-frequency = <1187744000>;
+				hactive = <3024>;
+				vactive = <2016>;
+				hfront-porch = <1392>;
+				hsync-len = <16>;
+				hback-porch = <100>;
+				vfront-porch = <26>;
+				vsync-len = <2>;
+				vback-porch = <140>;
+				hsync-active = <0>;
+				vsync-active = <0>;
+				de-active = <0>;
+				pixelclk-active = <0>;
+			};
+		};
+
+		ports {
+			#address-cells = <1>;
+			#size-cells = <0>;
+
+			port@0 {
+				reg = <0>;
+				panel_in_dsi: endpoint {
+					remote-endpoint = <&dsi_out_panel>;
+				};
+			};
+		};
+	};
+
+	ports {
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		port@1 {
+			reg = <1>;
+			dsi_out_panel: endpoint {
+				remote-endpoint = <&panel_in_dsi>;
+			};
+		};
+	};
+
+};
+
+&dsi0_in_vp2 {
+	status = "okay";
+};
+
+&dsi0_in_vp3 {
+	status = "disabled";
+};
+
+&dsi1 {
+	status = "okay";
+};
+
+&mipi_dcphy0 {
+	status = "okay";
+};
+
+&mipi_dcphy1 {
+	status = "okay";
+};
+
+&route_dsi0 {
+	connect = <&vp2_out_dsi0>;
+	logo,uboot-charge = "logo_charge.bmp";
+	logo,kernel-charge = "logo_kernel_charge.bmp";
+	status = "okay";
+};
+
+&gpu {
+	mali-supply = <&vdd_gpu_s0>;
+	mem-supply = <&vdd_gpu_mem_s0>;
+	upthreshold = <60>;
+	downdifferential = <30>;
+	status = "okay";
+};
+
+&hdptxphy0 {
+	/* Single Vdiff Training Table for power reduction (optional) */
+	training-table = /bits/ 8 <
+		/* voltage swing 0, pre-emphasis 0->3 */
+		0x0d 0x05 0x00 0x00 0x00 0x00
+		0x0d 0x05 0x00 0x00 0x00 0x00
+		0x0d 0x05 0x00 0x00 0x00 0x00
+		0x0d 0x05 0x00 0x00 0x00 0x00
+		/* voltage swing 1, pre-emphasis 0->2 */
+		0x0d 0x05 0x00 0x00 0x00 0x00
+		0x0d 0x05 0x00 0x00 0x00 0x00
+		0x0d 0x05 0x00 0x00 0x00 0x00
+		/* voltage swing 2, pre-emphasis 0->1 */
+		0x0d 0x05 0x00 0x00 0x00 0x00
+		0x0d 0x05 0x00 0x00 0x00 0x00
+		/* voltage swing 3, pre-emphasis 0 */
+		0x0d 0x05 0x00 0x00 0x00 0x00
+	>;
+	status = "okay";
+};
+
+&i2c0 {
+	status = "okay";
+	pinctrl-names = "default";
+	pinctrl-0 = <&i2c0m2_xfer>;
+
+	vdd_cpu_big0_s0: vdd_cpu_big0_mem_s0: rk8602@42 {
+		compatible = "rockchip,rk8602";
+		reg = <0x42>;
+		vin-supply = <&vcc5v0_sys>;
+		regulator-compatible = "rk860x-reg";
+		regulator-name = "vdd_cpu_big0_s0";
+		regulator-min-microvolt = <550000>;
+		regulator-max-microvolt = <1050000>;
+		regulator-ramp-delay = <2300>;
+		rockchip,suspend-voltage-selector = <1>;
+		regulator-boot-on;
+		regulator-always-on;
+		regulator-state-mem {
+			regulator-off-in-suspend;
+		};
+	};
+
+	vdd_cpu_big1_s0: vdd_cpu_big1_mem_s0: rk8603@43 {
+		compatible = "rockchip,rk8603";
+		reg = <0x43>;
+		vin-supply = <&vcc5v0_sys>;
+		regulator-compatible = "rk860x-reg";
+		regulator-name = "vdd_cpu_big1_s0";
+		regulator-min-microvolt = <550000>;
+		regulator-max-microvolt = <1050000>;
+		regulator-ramp-delay = <2300>;
+		rockchip,suspend-voltage-selector = <1>;
+		regulator-boot-on;
+		regulator-always-on;
+		regulator-state-mem {
+			regulator-off-in-suspend;
+		};
+	};
+};
+
+&i2c2 {
+	status = "okay";
+
+	cps8601_chg: cps8601_chg@41 {
+		compatible = "cps8601";
+		reg = <0x41>;
+		boost-gpios = <&gpio3 RK_PC4 GPIO_ACTIVE_HIGH>;
+		wake-gpios = <&aw9110 6 GPIO_ACTIVE_HIGH>;
+		interrupt-parent = <&gpio0>;
+		interrupts = <RK_PC1 IRQ_TYPE_EDGE_FALLING>;
+		interrupt-names = "cps8601-irq";
+		pinctrl-names = "default";
+		pinctrl-0 = <&cps8601_int>;
+		support-irq-wake;
+		status = "okay";
+	};
+
+	vdd_npu_s0: vdd_npu_mem_s0: rk8602@42 {
+		compatible = "rockchip,rk8602";
+		reg = <0x42>;
+		vin-supply = <&vcc5v0_sys>;
+		regulator-compatible = "rk860x-reg";
+		regulator-name = "vdd_npu_s0";
+		regulator-min-microvolt = <550000>;
+		regulator-max-microvolt = <950000>;
+		regulator-ramp-delay = <2300>;
+		rockchip,suspend-voltage-selector = <1>;
+		regulator-boot-on;
+		regulator-always-on;
+		regulator-state-mem {
+			regulator-off-in-suspend;
+		};
+	};
+
+	wl2868c: wl2868c@2f {
+		compatible = "willsemi,wl2868c";
+		reg = <0x2f>;
+		reset-gpios = <&aw9110 7 GPIO_ACTIVE_LOW>;
+		ldo1-supply = <&vcc_1v8_s3>;
+		ldo2-supply = <&vcc_1v8_s3>;
+		ldo3-supply = <&vcc_3v3_s3>;
+		ldo4-supply = <&vcc_3v3_s3>;
+		ldo5-supply = <&vcc_3v3_s3>;
+		ldo6-supply = <&vcc_3v3_s3>;
+		ldo7-supply = <&vcc_3v3_s3>;
+		status = "okay";
+
+		regulators {
+			dvdd1v2_8m_16m: WL_LDO1 {
+				regulator-min-microvolt = <1200000>;
+				regulator-max-microvolt = <1200000>;
+				regulator-name = "dvdd1v2_8m_16m";
+			};
+			dvdd1v2_16m1: WL_LDO2 {
+				regulator-min-microvolt = <1200000>;
+				regulator-max-microvolt = <1200000>;
+				regulator-name = "dvdd1v2_16m1";
+			};
+			avdd2v8_2m: WL_LDO3 {
+				regulator-min-microvolt = <2800000>;
+				regulator-max-microvolt = <2800000>;
+				regulator-name = "avdd2v8_2m";
+			};
+			avdd2v8_8m_16m: WL_LDO4 {
+				regulator-min-microvolt = <2800000>;
+				regulator-max-microvolt = <2800000>;
+				regulator-name = "avdd2v8_8m_16m";
+			};
+			avdd2v8_16m1: WL_LDO5 {
+				regulator-min-microvolt = <2800000>;
+				regulator-max-microvolt = <2800000>;
+				regulator-name = "avdd2v8_16m1";
+			};
+			camio1v8: WL_LDO6 {
+				regulator-min-microvolt = <1800000>;
+				regulator-max-microvolt = <1800000>;
+				regulator-name = "camio1v8";
+			};
+			afvdd2v8_16m1: WL_LDO7 {
+				regulator-min-microvolt = <2800000>;
+				regulator-max-microvolt = <2800000>;
+				regulator-name = "afvdd2v8_16m1";
+			};
+		};
+	};
+};
+
+&i2c5 {
+	status = "okay";
+	pinctrl-names = "default";
+	pinctrl-0 = <&i2c5m3_xfer>;
+
+};
+
+&i2c6 {
+	status = "okay";
+	pinctrl-names = "default";
+	pinctrl-0 = <&i2c6m3_xfer>;
+
+	dio4480@43 {
+		compatible = "dioo,dio4480";
+		reg = <0x43>;
+		interrupt-parent = <&gpio4>;
+		interrupts = <RK_PB7 IRQ_TYPE_LEVEL_LOW>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&dio4480_int>, <&dio4480_en>;
+		dio_en_gpio = <&gpio4 RK_PA3 GPIO_ACTIVE_LOW>;
+		extcon = <&usbc0>;
+		status = "okay";
+	};
+
+
+	hym8563: hym8563@51 {
+		compatible = "haoyu,hym8563";
+		reg = <0x51>;
+		#clock-cells = <0>;
+		clock-frequency = <32768>;
+		clock-output-names = "hym8563";
+		pinctrl-names = "default";
+		pinctrl-0 = <&rtc_int>;
+
+		interrupt-parent = <&gpio0>;
+		interrupts = <RK_PB0 IRQ_TYPE_LEVEL_LOW>;
+		wakeup-source;
+	};
+
+	sgm41542: sgm41542@3b {
+		compatible = "sgm,sgm41542";
+		reg = <0x3b>;
+		interrupt-parent = <&gpio0>;
+		interrupts = <RK_PD5 IRQ_TYPE_EDGE_FALLING>; /* IRQ_TYPE_LEVEL_LOW>;*/
+		input-voltage-limit-microvolt = <4500000>;
+		input-current-limit-microamp = <2000000>;
+		monitored-battery = <&bat>;
+		regulators {
+			vbus5v0_typec: vbus5v0-typec {
+				regulator-compatible = "otg-vbus";
+				regulator-name = "vbus5v0_typec";
+			};
+		};
+	};
+
+	cw221X@64 {
+		compatible = "cellwise,cw221X";
+		io-channels = <&saradc 2>;
+		reg = <0x64>;
+		monitored-battery = <&bat>;
+		cellwise,battery-profile = /bits/ 8
+			<
+			0x5A 0x00 0x00 0x00 0x00 0x00 0x00 0x00 0xB0 0xAB
+			0xAE 0xC2 0xAD 0xA8 0xCD 0xB1 0xA1 0xFF 0xFF 0xD5
+			0x97 0x82 0x6B 0x5D 0x52 0x4E 0x49 0xB0 0x8B 0xDC
+			0x10 0xD2 0xCA 0xCF 0xD0 0xD0 0xCD 0xCC 0xC8 0xC5
+			0xC1 0xC6 0xC8 0xA6 0x93 0x8A 0x84 0x79 0x70 0x6E
+			0x80 0x94 0xA7 0x80 0x72 0x4A 0x20 0x00 0xAB 0x10
+			0x00 0xA2 0x2C 0x00 0x00 0x00 0x64 0x20 0xB1 0x2D
+			0x00 0x00 0x00 0x00 0x00 0x00 0x00 0x00 0x00 0xAB
+			>;
+		/** battery cycle-health, <100000 99710> means health is 99.71% when cycle 100*/
+		bat-cycle-health-table = <100000 99710>, <500000 94800>;
+
+		/** charger ic, same as charger-manager */
+		cm-chargers = "sgm4154x-charger";
+		cm-charge-pump = "sc8551-standalone";
+	};
+
+	sc89890: sc89890@6a {
+		compatible = "sc,sc89890";
+		reg = <0x6a>;
+		status = "disabled";
+		interrupt-parent = <&gpio0>;
+		interrupts = <RK_PD5 IRQ_TYPE_EDGE_FALLING>; /* IRQ_TYPE_LEVEL_LOW>;*/
+		sc,battery-regulation-voltage = <4400000>; /* 4.4V */
+		sc,charge-current = <3000000>; /* 3.0A */
+		sc,termination-current = <66000>;  /* 66mA */
+		sc,precharge-current = <130000>; /* 130mA */
+		sc,minimum-sys-voltage = <3000000>; /* 3V */
+		sc,boost-voltage = <5000000>; /* 5V */
+		sc,boost-max-current = <1600000>; /* 1600mA */
+
+		sc,thermal-regulation-threshold = <4000000>;
+
+		sc,ibatcomp-clamp-microvolt = <1000000>;
+		sc,ibatcomp-micro-ohms = <10>;
+		monitored-battery = <&bat>;
+	};
+
+	sc8551: sc8551@66 {
+		compatible = "sc,sc8551-standalone";
+		reg = <0x66>;
+		interrupt-parent = <&gpio0>;
+		interrupts = <RK_PB2 IRQ_TYPE_EDGE_FALLING>; /* IRQ_TYPE_LEVEL_LOW>;*/
+
+		sc,sc8551,bat-ovp-disable = <0>;
+		sc,sc8551,bat-ocp-disable = <0>;
+		sc,sc8551,bus-ocp-disable = <0>;
+
+		sc,sc8551,bat-ovp-threshold = <4600>;
+		sc,sc8551,bat-ocp-threshold = <4600>;
+
+		sc,sc8551,bus-ovp-threshold = <12000>;
+		sc,sc8551,bus-ocp-threshold = <4500>;
+
+		sc,sc8551,ac-ovp-threshold = <13>;
+		sc,sc8551,sense-resistor-mohm = <2>;
+	};
+
+	usbc0: husb311@4e {
+		compatible = "hynetek,husb311";
+		reg = <0x4e>;
+		interrupt-parent = <&gpio0>;
+		interrupts = <RK_PC4 IRQ_TYPE_LEVEL_LOW>;
+		int-n-gpios = <&gpio0 RK_PC4 GPIO_ACTIVE_LOW>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&usbc0_int>;
+		vbus-supply = <&vbus5v0_typec>;
+		status = "okay";
+
+		ports {
+			#address-cells = <1>;
+			#size-cells = <0>;
+
+			port@0 {
+				reg = <0>;
+				usbc0_role_sw: endpoint@0 {
+					remote-endpoint = <&dwc3_0_role_switch>;
+				};
+			};
+		};
+
+		usb_con: connector {
+			compatible = "usb-c-connector";
+			label = "USB-C";
+			data-role = "dual";
+			power-role = "dual";
+			try-power-role = "sink";
+			op-sink-microwatt = <1000000>;
+
+			sink-pdos =
+				<PDO_FIXED(5000, 3000, PDO_FIXED_USB_COMM)
+				PDO_VAR(5000, 9000, 5000)
+				PDO_PPS_APDO(5000, 12000, 5000)
+				PDO_PPS_APDO(5000, 14000, 3000)>;
+			source-pdos =
+				<PDO_FIXED(5000, 3000, PDO_FIXED_USB_COMM)>;
+
+			altmodes {
+				#address-cells = <1>;
+				#size-cells = <0>;
+
+				altmode@0 {
+					reg = <0>;
+					svid = <0xff01>;
+					vdo = <0xffffffff>;
+				};
+			};
+
+			ports {
+				#address-cells = <1>;
+				#size-cells = <0>;
+
+				port@0 {
+					reg = <0>;
+					usbc0_orien_sw: endpoint {
+						remote-endpoint = <&usbdp_phy0_orientation_switch>;
+					};
+				};
+
+				port@1 {
+					reg = <1>;
+					dp_altmode_mux: endpoint {
+						remote-endpoint = <&usbdp_phy0_dp_altmode_mux>;
+					};
+				};
+			};
+		};
+	};
+};
+
+&dmc {
+	system-status-level = <
+		/*system status         freq level*/
+		SYS_STATUS_NORMAL       DMC_FREQ_LEVEL_MID_HIGH
+		SYS_STATUS_REBOOT       DMC_FREQ_LEVEL_HIGH
+		SYS_STATUS_SUSPEND      DMC_FREQ_LEVEL_LOW
+		SYS_STATUS_VIDEO_1080P	DMC_FREQ_LEVEL_LOW
+		SYS_STATUS_VIDEO_4K     DMC_FREQ_LEVEL_MID_LOW
+		SYS_STATUS_VIDEO_4K_10B DMC_FREQ_LEVEL_MID_LOW
+		SYS_STATUS_VIDEO_SVEP   DMC_FREQ_LEVEL_MID_LOW
+		SYS_STATUS_BOOST        DMC_FREQ_LEVEL_HIGH
+		SYS_STATUS_CIF0         DMC_FREQ_LEVEL_HIGH
+		SYS_STATUS_PERFORMANCE  DMC_FREQ_LEVEL_HIGH
+		SYS_STATUS_DUALVIEW     DMC_FREQ_LEVEL_HIGH
+		SYS_STATUS_HDMIRX       DMC_FREQ_LEVEL_HIGH
+		SYS_STATUS_LOW_POWER	DMC_FREQ_LEVEL_LOW
+	>;
+
+	vop-bw-dmc-freq = <
+		/* min_bw(MB/s) max_bw(MB/s) freq(KHz) */
+		0       1200    528000
+		1201    4500   1068000
+		4501	6000  1560000
+		6001	99999	2112000
+	>;
+	auto-freq-en = <1>;
+	status = "okay";
+};
+
+&i2c7 {
+	status = "okay";
+	pinctrl-names = "default";
+	pinctrl-0 = <&i2c7m0_xfer>;
+	clock-frequency=<400000>;
+
+	es7202_7: es7202@30 {
+		status = "disabled";
+		#sound-dai-cells = <0>;
+		compatible = "ES7202_PDM_ADC_1";
+		power-supply = <&avcc_1v8_s0>;  /* only 1v8 or 3v3, default is 3v3 */
+		reg = <0x30>;
+	};
+
+	es8326: es8326@18 {
+		status = "okay";
+		#sound-dai-cells = <0>;
+		compatible = "everest,es8326";
+		reg = <0x18>;
+		clocks = <&cru I2S1_8CH_MCLKOUT>;
+		clock-names = "mclk";
+		assigned-clocks = <&cru I2S1_8CH_MCLKOUT>;
+		assigned-clock-rates = <12288000>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&i2s1m0_mclk>;
+		/* interrupt-parent = <&gpio1>; */
+		/* interrupts = <RK_PD5 IRQ_TYPE_EDGE_RISING>; */
+		mclk-rate = <12288000>;
+		mic1-src = [22];
+		mic2-src = [44];
+		jack-pol = [0e];
+	};
+
+	aw883xx_7_1: aw883xx@34 {
+		compatible = "awinic,aw883xx_smartpa";
+		reg = <0x34>;
+		#sound-dai-cells = <0>;
+		reset-gpio = <&gpio4 RK_PB3 GPIO_ACTIVE_HIGH>;
+		pinctrl-0 = <&aw_rst1_gpio>;
+		pinctrl-names = "default";
+		sound-channel = <0>;
+		re-min = <1000>;
+		re-max= <40000>;
+		spin-mode = "reg_spin";
+		spin-data = "l l r r";
+		status = "okay";
+	};
+
+	aw883xx_7_2: aw883xx@35 {
+		compatible = "awinic,aw883xx_smartpa";
+		reg = <0x35>;
+		#sound-dai-cells = <0>;
+		reset-gpio = <&gpio1 RK_PB0 GPIO_ACTIVE_HIGH>;
+		pinctrl-0 = <&aw_rst2_gpio>;
+		pinctrl-names = "default";
+		sound-channel = <1>;
+		re-min = <1000>;
+		re-max= <40000>;
+		spin-mode = "reg_spin";
+		spin-data = "r l l r";
+		status = "okay";
+	};
+
+	ktz8868@11 {
+		compatible = "ktz8868";
+		power-supply = <&vcc3v3_ktz8868>;
+		reg = <0x11>;
+		pinctrl-names = "default";
+		status = "okay";
+
+		outp1: outp@11 {
+			regulator-name = "LCD_VSP-DUMMY";
+			vin-supply = <&vcc5v0_sys>;
+		};
+
+		outn1: outn@11 {
+			regulator-name = "LCD_VSN-DUMMY";
+			vin-supply = <&vcc5v0_sys>;
+		};
+	};
+};
+
+&i2c8 {
+	status = "okay";
+	pinctrl-names = "default";
+	pinctrl-0 = <&i2c8m2_xfer>;
+	clock-frequency = <400000>;
+
+	aw9110: aw9110@5b {
+		compatible = "awinic,aw9110";
+		reg = <0x5B>;
+		//interrupt-parent = <&gpio3>;
+		//interrupts = <RK_PC3 IRQ_TYPE_LEVEL_LOW>;
+		//pinctrl-names = "default";
+		//pinctrl-0 = <&aw9110_int>;
+		gpio-controller;
+		#gpio-cells = <2>;
+		//interrupt-controller;
+		//#interrupt-cells = <2>;
+		shdn_en = <&gpio4 RK_PB4 GPIO_ACTIVE_HIGH>;
+	};
+
+	aw95016: aw95016@20 {
+		compatible = "awinic,aw95016";
+		reg = <0x20>;
+		//interrupt-parent = <&gpio1>;
+		//interrupts = <RK_PC6 IRQ_TYPE_LEVEL_LOW>;
+		//pinctrl-names = "default";
+		//pinctrl-0 = <&aw95016_int>;
+		gpio-controller;
+		#gpio-cells = <2>;
+		//interrupt-controller;
+		//#interrupt-cells = <2>;
+		reset-gpio = <&gpio1 RK_PD5 GPIO_ACTIVE_HIGH>; //rst gpio
+		status = "okay";
+	};
+
+	ktz8868@11 {
+		compatible = "ktz8868";
+		reg = <0x11>;
+		power-supply = <&vcc3v3_ktz8868>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&i2c8_ktz8868_gpios>;
+		status = "okay";
+
+		outp0: outp@11 {
+			regulator-name = "LCD_VSP";
+			vin-supply = <&vcc5v0_sys>;
+			enable-gpios = <&gpio0 RK_PC3 GPIO_ACTIVE_HIGH>;
+		};
+
+		outn0: outn@11 {
+			regulator-name = "LCD_VSN";
+			vin-supply = <&vcc5v0_sys>;
+			enable-gpios = <&gpio3 RK_PC6 GPIO_ACTIVE_HIGH>;
+		};
+	};
+
+	es7202_8: es7202@30 {
+		status = "disabled";
+		#sound-dai-cells = <0>;
+		compatible = "ES7202_PDM_ADC_2";
+		power-supply = <&avcc_1v8_s0>;  /* only 1v8 or 3v3, default is 3v3 */
+		reg = <0x30>;
+	};
+
+	aw883xx_8_1: aw883xx@34 {
+		compatible = "awinic,aw883xx_smartpa";
+		reg = <0x34>;
+		#sound-dai-cells = <0>;
+		reset-gpio = <&gpio1 RK_PA5 GPIO_ACTIVE_HIGH>;
+		pinctrl-0 = <&aw_rst3_gpio>;
+		pinctrl-names = "default";
+		sound-channel = <2>;
+		re-min = <1000>;
+		re-max= <40000>;
+		spin-mode = "reg_spin";
+		spin-data = "r r l l";
+		status = "okay";
+	};
+
+	aw883xx_8_2: aw883xx@35 {
+		compatible = "awinic,aw883xx_smartpa";
+		reg = <0x35>;
+		#sound-dai-cells = <0>;
+		reset-gpio = <&gpio1 RK_PC4 GPIO_ACTIVE_HIGH>;
+		pinctrl-0 = <&aw_rst4_gpio>;
+		pinctrl-names = "default";
+		sound-channel = <3>;
+		re-min = <1000>;
+		re-max= <40000>;
+		spin-mode = "reg_spin";
+		spin-data = "l r r l";
+		status = "okay";
+	};
+};
+
+&i2s0_8ch {
+	status = "okay";
+	rockchip,i2s-tx-route = <0 3 2 1>;
+	rockchip,always-on;
+	rockchip,no-dmaengine;
+	pinctrl-0 = <&i2s0_lrck
+		&i2s0_sclk
+		&i2s0_sdo3
+		&i2s0_sdo0>;
+};
+
+&i2s1_8ch {
+	status = "okay";
+	#sound-dai-cells = <0>;
+	pinctrl-names = "default";
+	rockchip,i2s-tx-route = <1 0 2 3>;
+	rockchip,i2s-rx-route = <2 1 0 3>;
+	pinctrl-0 = <&i2s1m0_lrck
+		&i2s1m0_sclk
+		&i2s1m0_sdi2
+		&i2s1m0_sdo1>;
+};
+
+&i2s2_2ch {
+	status = "okay";
+};
+
+&iep {
+	status = "okay";
+};
+
+&iep_mmu {
+	status = "okay";
+};
+
+&jpegd {
+	status = "okay";
+};
+
+&jpegd_mmu {
+	status = "okay";
+};
+
+&jpege_ccu {
+	status = "okay";
+};
+
+&jpege0 {
+	status = "okay";
+};
+
+&jpege0_mmu {
+	status = "okay";
+};
+
+&jpege1 {
+	status = "okay";
+};
+
+&jpege1_mmu {
+	status = "okay";
+};
+
+&jpege2 {
+	status = "okay";
+};
+
+&jpege2_mmu {
+	status = "okay";
+};
+
+&jpege3 {
+	status = "okay";
+};
+
+&jpege3_mmu {
+	status = "okay";
+};
+
+&mpp_srv {
+	status = "okay";
+};
+
+&pdm1 {
+	rockchip,no-dmaengine;
+	status = "okay";
+};
+
+&pinctrl {
+	aw883xx {
+		aw_rst1_gpio: aw-rst1-gpio {
+			rockchip,pins = <4 RK_PB3 RK_FUNC_GPIO &pcfg_pull_up>;
+		};
+		aw_rst2_gpio: aw-rst2-gpio {
+			rockchip,pins = <1 RK_PB0 RK_FUNC_GPIO &pcfg_pull_up>;
+		};
+		aw_rst3_gpio: aw-rst3-gpio {
+			rockchip,pins = <1 RK_PA5 RK_FUNC_GPIO &pcfg_pull_up>;
+		};
+		aw_rst4_gpio: aw-rst4-gpio {
+			rockchip,pins = <1 RK_PC4 RK_FUNC_GPIO &pcfg_pull_up>;
+		};
+	};
+
+	dio4480 {
+		dio4480_int: dio4480-int {
+			rockchip,pins = <4 RK_PB7 RK_FUNC_GPIO &pcfg_pull_up>;
+		};
+
+		dio4480_en: dio4480-en {
+			rockchip,pins = <4 RK_PA3 RK_FUNC_GPIO &pcfg_pull_up>;
+		};
+	};
+
+	hym8563 {
+		rtc_int: rtc-int {
+			rockchip,pins = <0 RK_PB0 RK_FUNC_GPIO &pcfg_pull_up>;
+		};
+	};
+
+	ktz8868 {
+		i2c8_ktz8868_gpios: i2c8-ktz8868-gpios {
+			rockchip,pins =
+			/* LEDVSP_EN */
+			<0 RK_PC3 RK_FUNC_GPIO &pcfg_pull_none>,
+			/* LEDVSN_EN */
+			<3 RK_PC6 RK_FUNC_GPIO &pcfg_pull_down>;
+		};
+	};
+
+	lcd {
+		lcd_rst_gpio: lcd-rst-gpio {
+			rockchip,pins = <3 RK_PB4 RK_FUNC_GPIO &pcfg_pull_down>;
+		};
+	};
+
+	pcie-wifi {
+		pcie20x1_2_clkreqn_m0: pcie20x1-2-clkreqn-m0 {
+			rockchip,pins = <3 RK_PC7 4 &pcfg_pull_up>;
+		};
+	};
+
+	cps8601 {
+		cps8601_int: cps8601-int {
+			rockchip,pins = <0 RK_PC1 RK_FUNC_GPIO &pcfg_pull_up>;
+		};
+	};
+
+	sensor {
+		mh248_irq_gpio: mh248-irq-gpio {
+			rockchip,pins = <0 RK_PA4 RK_FUNC_GPIO &pcfg_pull_up>;
+		};
+
+		lsm6dsr_irq: lsm6dsr-irq {
+			rockchip,pins = <3 RK_PB7 RK_FUNC_GPIO &pcfg_pull_none>;
+		};
+
+		vl6180_irq: vl6180-irq {
+			rockchip,pins = <3 RK_PA4 RK_FUNC_GPIO &pcfg_pull_up>;
+		};
+
+		vl53l0x_irq: vl53l0x-irq {
+			rockchip,pins = <3 RK_PA4 RK_FUNC_GPIO &pcfg_pull_up>;
+		};
+
+		ucs12cm0_irq: ucs12cm0-irq {
+			rockchip,pins = <4 RK_PA5 RK_FUNC_GPIO &pcfg_pull_up>;
+		};
+
+		vi5300_irq: vi5300-irq {
+			rockchip,pins = <3 RK_PC0 RK_FUNC_GPIO &pcfg_pull_up>;
+		};
+
+		vi5300_xshut: vi5300-xshut {
+			rockchip,pins = <4 RK_PA6 RK_FUNC_GPIO &pcfg_pull_none>;
+		};
+
+		sh3201_irq_default: sh3201-irq-default {
+			rockchip,pins = <3 RK_PB7 RK_FUNC_GPIO &pcfg_pull_up>;
+		};
+
+		sh3201_irq_sleep: sh3201-irq-sleep {
+			rockchip,pins = <3 RK_PB7 RK_FUNC_GPIO &pcfg_pull_none>;
+		};
+	};
+
+	usb-typec {
+		usbc0_int: usbc0-int {
+			rockchip,pins = <0 RK_PC4 RK_FUNC_GPIO &pcfg_pull_up>;
+		};
+	};
+
+	wireless-bluetooth {
+		uart9_gpios: uart9-gpios {
+			rockchip,pins = <3 RK_PD2 RK_FUNC_GPIO &pcfg_pull_none>;
+		};
+
+		bt_reset_gpio: bt-reset-gpio {
+			rockchip,pins = <0 RK_PD4 RK_FUNC_GPIO &pcfg_pull_none>;
+		};
+
+		bt_wake_gpio: bt-wake-gpio {
+			rockchip,pins = <0 RK_PC6 RK_FUNC_GPIO &pcfg_pull_none>;
+		};
+
+		bt_irq_gpio: bt-irq-gpio {
+			rockchip,pins = <0 RK_PC5 RK_FUNC_GPIO &pcfg_pull_down>;
+		};
+	};
+
+	wireless-wlan {
+		wifi_host_wake_irq: wifi-host-wake-irq {
+			rockchip,pins = <0 RK_PA0 RK_FUNC_GPIO &pcfg_pull_down>;
+		};
+
+		wifi_poweren_gpio: wifi-poweren-gpio {
+			rockchip,pins = <0 RK_PC7 RK_FUNC_GPIO &pcfg_pull_up>;
+		};
+	};
+
+	sgm42622b {
+		sgm42622b_mode3: mode3-gpios {
+			rockchip,pins = <3 RK_PA0 RK_FUNC_GPIO &pcfg_pull_none>;
+		};
+	};
+};
+
+&pcie2x1l2 {
+	reset-gpios = <&gpio3 RK_PD1 GPIO_ACTIVE_HIGH>;
+	rockchip,skip-scan-in-resume;
+	max-link-speed = <1>;
+	pinctrl-names = "default";
+	pinctrl-0 = <&pcie20x1_2_clkreqn_m0>, <&wifi_poweren_gpio>;
+	supports-clkreq;
+	status = "okay";
+};
+
+&pwm6 {
+	pinctrl-0 = <&pwm6m1_pins>;
+	status = "okay";
+};
+
+&pwm10 {
+	pinctrl-0;
+	status = "okay";
+};
+
+&rga3_core0 {
+	status = "okay";
+};
+
+&rga3_0_mmu {
+	status = "okay";
+};
+
+&rga3_core1 {
+	status = "okay";
+};
+
+&rga3_1_mmu {
+	status = "okay";
+};
+
+&rga2 {
+	status = "okay";
+};
+
+&rk806single {
+	pwron-on-time-500ms;
+};
+
+&rknpu {
+	rknpu-supply = <&vdd_npu_s0>;
+	mem-supply = <&vdd_npu_mem_s0>;
+	status = "okay";
+};
+
+&rknpu_mmu {
+	status = "okay";
+};
+
+&rkvdec_ccu {
+	status = "okay";
+};
+
+&rkvdec0 {
+	status = "okay";
+};
+
+&rkvdec0_mmu {
+	status = "okay";
+};
+
+&rkvdec1 {
+	status = "okay";
+};
+
+&rkvdec1_mmu {
+	status = "okay";
+};
+
+&rkvenc_ccu {
+	status = "okay";
+};
+
+&rkvenc0 {
+	status = "okay";
+};
+
+&rkvenc0_mmu {
+	status = "okay";
+};
+
+&rkvenc1 {
+	status = "okay";
+};
+
+&rkvenc1_mmu {
+	status = "okay";
+};
+
+&rockchip_suspend {
+	status = "okay";
+	rockchip,sleep-debug-en = <1>;
+};
+
+&saradc {
+	status = "okay";
+	vref-supply = <&avcc_1v8_s0>;
+};
+
+&sdhci {
+	bus-width = <8>;
+	no-sdio;
+	no-sd;
+	non-removable;
+	max-frequency = <200000000>;
+	mmc-hs200-1_8v;
+	status = "okay";
+};
+
+&spdif_tx2 {
+	status = "okay";
+};
+
+&tsadc {
+	status = "okay";
+};
+
+&uart8 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&uart8m1_xfer &uart8m1_ctsn &uart8m1_rtsn>;
+	status = "okay";
+};
+
+&uart9 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&uart9m2_xfer &uart9m2_ctsn>;
+	status = "okay";
+};
+
+&u2phy0 {
+	status = "okay";
+};
+
+&u2phy0_otg {
+	rockchip,typec-vbus-det;
+	status = "okay";
+};
+
+&usbdp_phy0 {
+	orientation-switch;
+	svid = <0xff01>;
+	sbu1-dc-gpios = <&gpio4 RK_PB5 GPIO_ACTIVE_HIGH>;
+	sbu2-dc-gpios = <&gpio4 RK_PB6 GPIO_ACTIVE_HIGH>;
+	status = "okay";
+
+	port {
+		#address-cells = <1>;
+		#size-cells = <0>;
+		usbdp_phy0_orientation_switch: endpoint@0 {
+			reg = <0>;
+			remote-endpoint = <&usbc0_orien_sw>;
+		};
+
+		usbdp_phy0_dp_altmode_mux: endpoint@1 {
+			reg = <1>;
+			remote-endpoint = <&dp_altmode_mux>;
+		};
+	};
+};
+
+&usbdp_phy0_dp {
+	max-link-rate = <5400>;	/* Maximum link rate supported by PHY (in Mbps) */
+	status = "okay";
+};
+
+&usbdp_phy0_u3 {
+	status = "okay";
+};
+
+&usbdrd3_0 {
+	status = "okay";
+};
+
+&usbdrd_dwc3_0 {
+	dr_mode = "otg";
+	status = "okay";
+
+	usb-role-switch;
+	port {
+		#address-cells = <1>;
+		#size-cells = <0>;
+		dwc3_0_role_switch: endpoint@0 {
+			reg = <0>;
+			remote-endpoint = <&usbc0_role_sw>;
+		};
+	};
+};
+
+&vdpu {
+	status = "okay";
+};
+
+&vdpu_mmu {
+	status = "okay";
+};
+
+&vop {
+	assigned-clocks = <&cru ACLK_VOP>, <&cru PLL_V0PLL>;
+	assigned-clock-rates = <800000000>, <1187744000>;
+	skip-dmc-bw-tbl-when-60fps;
+	status = "okay";
+};
+
+&vop_mmu {
+	status = "okay";
+};
+
+/* vp0 & vp3 are not used on this board */
+&vp0 {
+	rockchip,plane-mask = <(1 << ROCKCHIP_VOP2_CLUSTER0 | 1 << ROCKCHIP_VOP2_ESMART0)>;
+	rockchip,primary-plane = <ROCKCHIP_VOP2_ESMART0>;
+};
+
+&vp1 {
+	assigned-clocks = <&cru DCLK_VOP1_SRC>;
+	assigned-clock-parents = <&cru PLL_V0PLL>;
+	rockchip,plane-mask = <(1 << ROCKCHIP_VOP2_CLUSTER2 | 1 << ROCKCHIP_VOP2_ESMART2)>;
+	rockchip,primary-plane = <ROCKCHIP_VOP2_ESMART2>;
+};
+
+&vp2 {
+	rockchip,plane-mask = <(1 << ROCKCHIP_VOP2_CLUSTER1 | 1 << ROCKCHIP_VOP2_ESMART1)>;
+	rockchip,primary-plane = <ROCKCHIP_VOP2_ESMART1>;
+};
+
+&vp3 {
+	rockchip,plane-mask = <(1 << ROCKCHIP_VOP2_CLUSTER3 | 1 << ROCKCHIP_VOP2_ESMART3)>;
+	rockchip,primary-plane = <ROCKCHIP_VOP2_ESMART3>;
+};
+
+&wdt {
+	status = "okay";
+};

@@ -1,0 +1,1 @@
+obj-$(CONFIG_MAG_AK09973)	+= akm_ak09973.o

@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: GPL-2.0-only
+
+menu "Rockchip Scheduler Features"
+
+config ROCKCHIP_SCHED
+	tristate "Support Rockchip Scheduler Features"
+	depends on SMP
+	help
+	  This is the base of rockchip specifec scheduler, including input_boost,
+	  cpufreq governor and so on...
+endmenu

@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: GPL-2.0
+
+config IIO_QST_QMI8658
+	tristate "QST_QMI8568 driver for QST 6-axis IMU MEMS sensors"
+	depends on I2C
+	select IIO_BUFFER
+	select IIO_KFIFO_BUF
+	select IIO_QST_QMI8658_I2C if (I2C)
+	help
+	  Say yes here to build support for QST QMI8658 imu sensor.
+
+	  To compile this driver as a module, choose M here: the module
+	  will be called st_lsm6dsx.
+
+config IIO_QST_QMI8658_I2C
+	tristate
+	depends on IIO_QST_QMI8658
+	select REGMAP_I2C
+

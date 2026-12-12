@@ -1,0 +1,6 @@
+config WL_CHARGER_CPS8601
+	tristate "Wireless charge pump converter cps8601"
+	depends on I2C || COMPILE_TEST
+	help
+	  Say Y to include support for cps8601 wireless charge pump converter.
+

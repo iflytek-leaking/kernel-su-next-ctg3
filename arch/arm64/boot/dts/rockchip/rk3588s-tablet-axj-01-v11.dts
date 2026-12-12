@@ -1,0 +1,249 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR MIT)
+/*
+ * Copyright (c) 2021 Rockchip Electronics Co., Ltd.
+ *
+ */
+
+/dts-v1/;
+
+#include "rk3588s-tablet-axj-01.dtsi"
+#include "rk3588s-axj-01-camera.dtsi"
+
+/ {
+	model = "Rockchip RK3588S TABLET AJX-01 SSD V11 Board";
+	compatible = "rockchip,rk3588s-tablet-axj-01-v11", "rockchip,rk3588";
+
+	vcc2v5_pcie20: vcc2v5-pcie20 {
+		compatible = "regulator-fixed";
+		regulator-name = "vcc2v5_pcie20";
+		regulator-min-microvolt = <2500000>;
+		regulator-max-microvolt = <2500000>;
+		regulator-boot-on;
+		enable-active-high;
+		gpio = <&gpio4 RK_PC5 GPIO_ACTIVE_HIGH>;
+		startup-delay-us = <5000>;
+		vin-supply = <&vcc5v0_sys>;
+	};
+};
+
+&chosen {
+	bootargs = "earlycon=uart8250,mmio32,0xfeb50000 console=ttyFIQ0 irqchip.gicv3_pseudo_nmi=0 bootdeay=10 no_console_suspend mtdparts=sfc_nor:0x00180000@0x00000000(reserved),0x00040000@0x00180000(vnvm),0x00600000@0x00200000(uboot)";
+};
+
+&combphy2_psu {
+	status = "okay";
+};
+
+&i2c3 {
+	status = "okay";
+	pinctrl-names = "default";
+	pinctrl-0 = <&i2c3m1_xfer>;
+	clock-frequency=<400000>;
+
+};
+
+&i2c4 {
+	status = "okay";
+	pinctrl-names = "default";
+	pinctrl-0 = <&i2c4m3_xfer>;
+
+	stk3a5x: stk3a5x@46{
+		status = "okay";
+		compatible = "mediatek,stk3a5x";
+		reg = <0x46>;
+		pinctrl-names = "default";
+	//	pinctrl-0 = <&stk3a5x_irq>;
+		interrupt-parent = <&gpio1>;
+		interrupts = <RK_PD7 IRQ_TYPE_EDGE_FALLING>;
+		als_scale = <1000>;
+		ps_thd_h = <1700>;
+		ps_thd_l = <1500>;
+		ps_ctir = <0>;
+		ps_is_dri = <1>;
+		als_is_dri = <1>;
+	};
+
+	hym8563: hym8563@51 {
+		compatible = "haoyu,hym8563";
+		reg = <0x51>;
+		#clock-cells = <0>;
+		clock-frequency = <32768>;
+		clock-output-names = "hym8563";
+		pinctrl-names = "default";
+		pinctrl-0 = <&rtc_int>;
+
+		interrupt-parent = <&gpio0>;
+		interrupts = <RK_PB0 IRQ_TYPE_LEVEL_LOW>;
+		wakeup-source;
+	};
+
+	usbc0: husb311@4e {
+		compatible = "hynetek,husb311";
+		reg = <0x4e>;
+		interrupt-parent = <&gpio0>;
+		interrupts = <RK_PA4 IRQ_TYPE_LEVEL_LOW>;
+		int-n-gpios = <&gpio0 RK_PA4 GPIO_ACTIVE_LOW>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&usbc0_int>;
+		//vbus-supply = <&vbus5v0_typec>;
+		status = "okay";
+
+		ports {
+			#address-cells = <1>;
+			#size-cells = <0>;
+
+			port@0 {
+				reg = <0>;
+				usbc0_role_sw: endpoint@0 {
+					remote-endpoint = <&dwc3_0_role_switch>;
+				};
+			};
+		};
+
+		usb_con: connector {
+			compatible = "usb-c-connector";
+			label = "USB-C";
+			data-role = "dual";
+			power-role = "dual";
+			try-power-role = "sink";
+			op-sink-microwatt = <1000000>;
+
+			sink-pdos =
+				<PDO_FIXED(5000, 3000, PDO_FIXED_USB_COMM)
+				PDO_VAR(5000, 9000, 5000)
+				PDO_PPS_APDO(5000, 12000, 5000)
+				PDO_PPS_APDO(5000, 14000, 3000)>;
+			source-pdos =
+				<PDO_FIXED(5000, 3000, PDO_FIXED_USB_COMM)>;
+
+			altmodes {
+				#address-cells = <1>;
+				#size-cells = <0>;
+
+				altmode@0 {
+					reg = <0>;
+					svid = <0xff01>;
+					vdo = <0xffffffff>;
+				};
+			};
+
+			ports {
+				#address-cells = <1>;
+				#size-cells = <0>;
+
+				port@0 {
+					reg = <0>;
+					usbc0_orien_sw: endpoint {
+						remote-endpoint = <&usbdp_phy0_orientation_switch>;
+					};
+				};
+
+				port@1 {
+					reg = <1>;
+					dp_altmode_mux: endpoint {
+						remote-endpoint = <&usbdp_phy0_dp_altmode_mux>;
+					};
+				};
+			};
+		};
+	};
+
+	lsm6dsr: lsm6dsr@6b {
+		compatible = "st,lsm6dsr";
+		status = "okay";
+		reg = <0x6b>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&lsm6dsr_irq>;
+		interrupt-parent = <&gpio3>;
+		interrupts = <RK_PA3 IRQ_TYPE_LEVEL_HIGH>;
+	};
+
+	vl53l0x: vl53l0x@29 {
+		compatible = "st,stmvl53l0";
+		reg = <0x29>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&vl53l0x_irq>;
+		interrupt-parent = <&gpio3>;
+		interrupts = <RK_PA4 IRQ_TYPE_LEVEL_HIGH>;
+		xshut-gpios = <&gpio3 RK_PA5 GPIO_ACTIVE_HIGH>;
+		status = "okay";
+	};
+
+	ucs12cm0: ucs12cm0@38 {
+		compatible = "ultracapteur,ucs12cm0";
+		status = "okay";
+		reg = <0x38>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&ucs12cm0_irq>;
+		interrupt-parent = <&gpio3>;
+		interrupts = <RK_PA2 IRQ_TYPE_EDGE_FALLING>;
+	};
+
+	/* add by wbw begin */
+	mag_ak09973: ak09973@10 {
+		status = "okay";
+		compatible = "stk,ak09973";
+		reg = <0x10>;
+	};
+	/* add by wbw end */
+
+	/* camera led flash */
+	aw36518: aw36518@63 {
+		#address-cells = <1>;
+		#size-cells = <0>;
+		compatible = "awinic,aw36518";
+		status = "okay";
+		reg = <0x63>;
+		rockchip,camera-module-index = <0>;
+		rockchip,camera-module-facing = "back";
+		torch-gpio = <&gpio1 RK_PB3 GPIO_ACTIVE_HIGH>;
+		tx-gpio = <&gpio1 RK_PB2 GPIO_ACTIVE_HIGH>;
+		aw36518_led0: led@0 {
+			reg = <0x0>;
+			led-max-microamp = <386000>;
+			flash-max-microamp = <1500000>;
+			flash-max-timeout-us = <1600000>;
+		};
+
+		aw36518_led1: led@1 {
+			reg = <0x1>;
+			led-max-microamp = <386000>;
+			flash-max-microamp = <1500000>;
+			flash-max-timeout-us = <1600000>;
+		};
+	};
+};
+
+&pcie2x1l1 {
+	reset-gpios = <&gpio1 RK_PA7 GPIO_ACTIVE_HIGH>;
+	vpcie3v3-supply = <&vcc2v5_pcie20>;
+	pinctrl-names = "default";
+	pinctrl-0 = <&pcie20x1_1_clkreqn_m1>;
+	supports-clkreq;
+	rockchip,suspend-add-ms = <100>;
+	status = "disabled";
+};
+
+&pinctrl {
+	pcie-ssd {
+		pcie20x1_1_clkreqn_m1: pcie20x1-1-clkreqn-m1 {
+			rockchip,pins = <1 RK_PA0 4 &pcfg_pull_up>;
+		};
+	};
+};
+
+&sdhci {
+	status = "okay";
+};
+
+&sfc {
+        status = "disabled";
+
+        flash@0 {
+                compatible = "jedec,spi-nor";
+                reg = <0>;
+                spi-max-frequency = <80000000>;
+                spi-rx-bus-width = <4>;
+                spi-tx-bus-width = <1>;
+        };
+};

@@ -1,0 +1,14 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR MIT)
+/*
+ * Copyright (c) 2021 Rockchip Electronics Co., Ltd.
+ *
+ */
+
+/dts-v1/;
+
+#include "ctg3.dtsi"
+
+/ {
+	model = "BestService CTG3.0 V1 Board";
+	compatible = "rockchip,ctg3-v1", "rockchip,rk3588";
+};
