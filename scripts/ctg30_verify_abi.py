@@ -3,6 +3,7 @@
 """Compare vmlinux.symvers with the exports in the pinned CTG30 factory boot."""
 
 import argparse
+from hashlib import sha256 as sha256_digest
 from pathlib import Path
 import re
 import struct
@@ -16,6 +17,8 @@ NORMAL_EXPORTS = 6396
 TOTAL_EXPORTS = 13111
 KSYMTAB_ENTRY = struct.Struct("<iii")
 CRC_ENTRY = struct.Struct("<I")
+# Canonical exports recovered from STOCK_SHA256, not a hash of a .ko file.
+EXPORTS_SHA256 = "12321598c813e7c4b79a3f5935cc7cc8a1fc35170eda3a4f8eed8ad9bc1e1649"
 
 
 def relative_string(image, field, displacement):
@@ -63,14 +66,32 @@ def read_symvers(path):
     return result
 
 
+def export_digest(exports):
+    digest = sha256_digest()
+    for name, (crc, kind, namespace) in sorted(exports.items()):
+        digest.update(f"{name}\t{crc:08x}\t{kind}\t{namespace}\n".encode("ascii"))
+    return digest.hexdigest()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--stock", type=Path, required=True, help="pinned factory boot image")
+    reference = parser.add_mutually_exclusive_group(required=True)
+    reference.add_argument("--stock", type=Path, help="pinned factory boot image")
+    reference.add_argument("--pinned-digest", action="store_true",
+                           help="compare the normalized ABI without reading factory firmware")
     parser.add_argument("--symvers", type=Path, required=True, help="vmlinux.symvers from the candidate build")
     args = parser.parse_args()
     try:
-        stock = factory_exports(args.stock)
         built = read_symvers(args.symvers)
+        if args.pinned_digest:
+            digest = export_digest(built)
+            print(f"Exports: {len(built)}; normalized ABI SHA-256: {digest}")
+            if len(built) != TOTAL_EXPORTS or digest != EXPORTS_SHA256:
+                raise ValueError("factory ABI mismatch; use --stock for a detailed comparison")
+            return 0
+        stock = factory_exports(args.stock)
+        if export_digest(stock) != EXPORTS_SHA256:
+            raise ValueError("pinned ABI digest disagrees with the factory export table")
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
 

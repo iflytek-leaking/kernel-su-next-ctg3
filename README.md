@@ -20,7 +20,9 @@ make -j2 O=out/ctg30 ARCH=arm64 LLVM=1 LLVM_IAS=1 Image
 
 ## GitHub Actions
 
-[CTG30 kernel build](.github/workflows/ctg30-kernel.yml) 在推送或提 PR 到 `main` 时运行，也可以在 Actions 页面手动触发。它在 Ubuntu ARM64 上运行主机测试并用 Clang/LLD 17 构建，在运行页的 **Artifacts** 提供裸 `Image`、构建配置、`vmlinux.symvers`、构建信息和 SHA-256 校验文件，保留 7 天。CI 不使用原厂固件，不验证原厂模块 ABI 或真机启动，也不生成刷机包。
+[CTG30 kernel build](.github/workflows/ctg30-kernel.yml) 在推送或提 PR 到 `main` 时运行，也可以在 Actions 页面手动触发。它在 Ubuntu ARM64 上运行主机测试并用 Clang/LLD 17 构建，在运行页的 **Artifacts** 提供裸 `Image`、构建配置、`vmlinux.symvers`、构建信息和 SHA-256 校验文件，保留 7 天。
+
+KernelSU 使用 **built-in** 模式。CI 只构建 `Image`，核对 `vmlinux` 中的内置符号，保留厂商网卡的模块配置，不编译、安装或上传 `.ko`。CI 用固定摘要校验原厂 13,111 个导出符号的名称、CRC、导出类别和命名空间，不读取原厂固件或设备模块。此检查不等于真机加载测试；CI 不生成刷机包。
 
 Linux 内核的许可见 [COPYING](COPYING)，各组件保留上游的许可证、SPDX 和版权说明。来源与待核实的 UAPI 许可见[发布清单](CONTRIBUTING.md#来源和许可)。本适配不附目标设备的原厂 OTA、启动镜像、分区备份或管理器 APK。
 
@@ -180,4 +182,3 @@ a maintainer tree)
 - If the patch is a new feature
     - tag the patch subject with `ANDROID:`
     - add a `Bug:` tag with the Android bug (required for android-specific features)
-

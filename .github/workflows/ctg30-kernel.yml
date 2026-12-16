@@ -82,11 +82,29 @@ jobs:
           ld.lld --version
           kbuild=(make ARCH=arm64 LLVM=1 LLVM_IAS=1 "O=$BUILD_DIR" LOCALVERSION= 'LD=ld.lld --threads=2')
           "${kbuild[@]}" ctg30_ssd_ksu_defconfig
-          for setting in CONFIG_CTG30=y CONFIG_KSU=y CONFIG_KSU_MANUAL_HOOK=y CONFIG_MODVERSIONS=y; do
+          for setting in CONFIG_CTG30=y CONFIG_KSU=y CONFIG_KSU_MANUAL_HOOK=y \
+              CONFIG_MODULES=y CONFIG_MODVERSIONS=y CONFIG_R8168=m CONFIG_AP6XXX=m; do
             grep -Fx "$setting" "$BUILD_DIR/.config"
           done
           "${kbuild[@]}" -j"$(nproc)" Image
           test "$("${kbuild[@]}" -s kernelrelease)" = 5.10.66
+
+      - name: Verify built-in KernelSU and factory module ABI
+        run: |
+          llvm-nm --defined-only "$BUILD_DIR/vmlinux" > "$BUILD_DIR/linked-symbols.txt"
+          for symbol in kernelsu_init __early_lsm_ksu ksu_handle_execveat ksu_handle_vfs_read ksu_handle_sys_reboot; do
+            grep -Eq "[[:space:]][TtDdRr][[:space:]]${symbol}$" "$BUILD_DIR/linked-symbols.txt" || {
+              echo "Missing built-in symbol: $symbol" >&2
+              exit 1
+            }
+          done
+          python3 scripts/ctg30_verify_abi.py --pinned-digest --symvers "$BUILD_DIR/vmlinux.symvers"
+          shopt -s globstar nullglob dotglob
+          modules=("$BUILD_DIR"/**/*.ko)
+          if (( ${#modules[@]} )); then
+            echo 'Unexpected .ko output from the Image-only build' >&2
+            exit 1
+          fi
 
       - name: Verify Image and assemble artifact
         run: |
@@ -104,7 +122,7 @@ jobs:
           print(image_info(image))
           check_ksu(image)
           PY
-          mkdir -p "$ARTIFACT_DIR"
+          mkdir "$ARTIFACT_DIR"
           cp "$image" "$ARTIFACT_DIR/Image"
           cp "$BUILD_DIR/.config" "$ARTIFACT_DIR/kernel.config"
           cp "$BUILD_DIR/vmlinux.symvers" "$ARTIFACT_DIR/vmlinux.symvers"
@@ -117,6 +135,11 @@ jobs:
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: ctg30-ssd-raw-kernel-${{ github.run_id }}-${{ github.run_attempt }}
-          path: out/ctg30-artifact/
+          path: |
+            out/ctg30-artifact/Image
+            out/ctg30-artifact/kernel.config
+            out/ctg30-artifact/vmlinux.symvers
+            out/ctg30-artifact/build-info.txt
+            out/ctg30-artifact/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 7
